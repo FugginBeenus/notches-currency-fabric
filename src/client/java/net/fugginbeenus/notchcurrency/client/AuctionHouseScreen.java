@@ -6,6 +6,7 @@ import net.fugginbeenus.notchcurrency.auction.AuctionHouseScreenHandler;
 import net.fugginbeenus.notchcurrency.compat.StackData;
 import net.fugginbeenus.notchcurrency.client.ui.NotchTheme;
 import net.fugginbeenus.notchcurrency.client.ui.NotchWidgets;
+import net.fugginbeenus.notchcurrency.client.ui.NotchWidgets.Icon;
 import net.fugginbeenus.notchcurrency.net.NotchPackets;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -268,13 +269,13 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
         NotchWidgets.title(ctx, this.font, "Auction House", x + W / 2, y + 7, NotchWidgets.Plate.BRASS);
         greenBar(ctx, x + MY_X, y + MY_Y, MY_W, MY_H,
                 over(mouseX, mouseY, x + MY_X, y + MY_Y, MY_W, MY_H));
-        iconButton(ctx, x + LIST_X, y + LIST_Y, LIST_W, LIST_H,
+        NotchWidgets.iconButton(ctx, x + LIST_X, y + LIST_Y, LIST_W, LIST_H,
                 over(mouseX, mouseY, x + LIST_X, y + LIST_Y, LIST_W, LIST_H), ICON_PLUS);
-        iconButton(ctx, x + RAFFLE_X, y + RAFFLE_Y, RAFFLE_W, RAFFLE_H,
+        NotchWidgets.iconButton(ctx, x + RAFFLE_X, y + RAFFLE_Y, RAFFLE_W, RAFFLE_H,
                 over(mouseX, mouseY, x + RAFFLE_X, y + RAFFLE_Y, RAFFLE_W, RAFFLE_H), ICON_TICKET);
-        iconButton(ctx, x + RELOAD_X, y + RELOAD_Y, RELOAD_W, RELOAD_H,
+        NotchWidgets.iconButton(ctx, x + RELOAD_X, y + RELOAD_Y, RELOAD_W, RELOAD_H,
                 over(mouseX, mouseY, x + RELOAD_X, y + RELOAD_Y, RELOAD_W, RELOAD_H), ICON_RELOAD);
-        iconButton(ctx, x + HELP_X, y + HELP_Y, HELP_W, HELP_H,
+        NotchWidgets.iconButton(ctx, x + HELP_X, y + HELP_Y, HELP_W, HELP_H,
                 over(mouseX, mouseY, x + HELP_X, y + HELP_Y, HELP_W, HELP_H), ICON_HELP);
         for (int row = 0; row < AuctionHouseScreenHandler.LISTING_ROWS; row++) {
             for (int col = 0; col < AuctionHouseScreenHandler.LISTING_COLUMNS; col++) {
@@ -285,10 +286,10 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
                 menu.getPage() + 1, Math.max(1, menu.getTotalPages()),
                 over(mouseX, mouseY, x + PG_LX, y + PG_Y, PG_BW, PG_H),
                 over(mouseX, mouseY, x + PG_RX, y + PG_Y, PG_BW, PG_H));
-        iconButton(ctx, x + STAR_X, y + STAR_Y, STAR_W, STAR_H,
+        NotchWidgets.iconButton(ctx, x + STAR_X, y + STAR_Y, STAR_W, STAR_H,
                 over(mouseX, mouseY, x + STAR_X, y + STAR_Y, STAR_W, STAR_H), ICON_STAR);
-        iconButton(ctx, x + CLOCK_X, y + CLOCK_Y, CLOCK_W, CLOCK_H,
-                over(mouseX, mouseY, x + CLOCK_X, y + CLOCK_Y, CLOCK_W, CLOCK_H), ICON_SORT);
+        NotchWidgets.iconButton(ctx, x + CLOCK_X, y + CLOCK_Y, CLOCK_W, CLOCK_H,
+                over(mouseX, mouseY, x + CLOCK_X, y + CLOCK_Y, CLOCK_W, CLOCK_H), NotchWidgets.ICON_SORT);
         NotchWidgets.divider(ctx, x + 8, y + invY - 6, W - 16);
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -341,22 +342,6 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
         }
     }
 
-    private void iconButton(GuiGraphics ctx, int bx, int by, int w, int h, boolean hov, Icon icon) {
-        NotchWidgets.button(ctx, bx, by, w, h, hov, false);
-        int iw = 0;
-        for (String row : icon.rows()) iw = Math.max(iw, row.length());
-        int ox = bx + (w - iw) / 2, oy = by + (h - icon.rows().length) / 2;
-        for (int r = 0; r < icon.rows().length; r++) {
-            String row = icon.rows()[r];
-            for (int c = 0; c < row.length(); c++) {
-                int k = icon.marks().indexOf(row.charAt(c));
-                if (k >= 0) ctx.fill(ox + c, oy + r, ox + c + 1, oy + r + 1, icon.colors()[k]);
-            }
-        }
-    }
-
-    private record Icon(String marks, int[] colors, String... rows) {}
-
     private static final Icon ICON_PLUS = new Icon("ogG", new int[]{0xFF2C5A22, 0xFF61A04F, 0xFF8FD07A},
             "...ooo...",
             "...oGo...",
@@ -405,67 +390,6 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
             "..oyyso..",
             ".oysoyso.",
             ".ooo.ooo.");
-    private static final Icon ICON_SORT = new Icon("ow", new int[]{0xFF3A3A3A, 0xFFF5ECD2},
-            "..ooo....o.",
-            ".owwwo...o.",
-            "owwowwo..o.",
-            "owwoowo..o.",
-            "owwwwwo.ooo",
-            ".owwwo...o.",
-            "..ooo......");
-
-    private void drawListTooltip(GuiGraphics ctx,
-                                 int mouseX, int mouseY,
-                                 Component title,
-                                 String[] options,
-                                 String activeLabel) {
-        net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
-        net.fugginbeenus.notchcurrency.compat.Render.translateGui(ctx, 0.0F, 0.0F);
-
-        int maxWidth = this.font.width(title);
-
-        for (String opt : options) {
-            int w = this.font.width("• " + opt);
-            if (w > maxWidth) {
-                maxWidth = w;
-            }
-        }
-
-        int lineHeight = this.font.lineHeight + 2;
-        int lines = 1 + options.length;
-        int boxWidth = maxWidth + 8;
-        int boxHeight = lines * lineHeight + 8;
-        int x = mouseX + 8;
-        int y = mouseY + 8;
-        if (x + boxWidth > this.width) {
-            x = this.width - boxWidth - 4;
-        }
-        if (y + boxHeight > this.height) {
-            y = this.height - boxHeight - 4;
-        }
-        ctx.fill(x, y, x + boxWidth, y + boxHeight, 0xF0101010);
-        int textX = x + 4;
-        int textY = y + 4;
-        ctx.drawString(this.font, title, textX, textY, 0xFFFFFFFF);
-        textY += lineHeight;
-        ctx.fill(x + 2, textY - 2, x + boxWidth - 2, textY - 1, 0xFF404040);
-        for (String opt : options) {
-            boolean isActive = opt.equals(activeLabel);
-            int color = isActive ? 0xFFFFD37F : 0xFFE0E0E0;
-
-            ctx.drawString(
-                    this.font,
-                    Component.literal("• " + opt),
-                    textX,
-                    textY,
-                    color
-            );
-            textY += lineHeight;
-        }
-
-        net.fugginbeenus.notchcurrency.compat.Render.popGui(ctx);
-    }
-
     //? if >=26.1 {
     /*@Override
     protected void extractTooltip(GuiGraphics ctx, int mouseX, int mouseY) {
@@ -478,8 +402,11 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
         int sortY = this.topPos + CLOCK_Y;
         if (mouseX >= sortX && mouseX < sortX + CLOCK_W &&
                 mouseY >= sortY && mouseY < sortY + CLOCK_H) {
-            drawListTooltip(
+            NotchWidgets.listTooltip(
                     ctx,
+                    this.font,
+                    this.width,
+                    this.height,
                     mouseX,
                     mouseY,
                     Component.literal("Sort by"),
@@ -493,8 +420,11 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
         int filterY = this.topPos + STAR_Y;
         if (mouseX >= filterX && mouseX < filterX + STAR_W &&
                 mouseY >= filterY && mouseY < filterY + STAR_H) {
-            drawListTooltip(
+            NotchWidgets.listTooltip(
                     ctx,
+                    this.font,
+                    this.width,
+                    this.height,
                     mouseX,
                     mouseY,
                     Component.literal("Show items"),

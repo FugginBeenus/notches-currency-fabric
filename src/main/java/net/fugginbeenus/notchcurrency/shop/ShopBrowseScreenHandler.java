@@ -16,7 +16,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class ShopBrowseScreenHandler extends AbstractContainerMenu {
@@ -25,6 +28,9 @@ public class ShopBrowseScreenHandler extends AbstractContainerMenu {
 
     public static final int P_PAGE = 0, P_TOTAL_PAGES = 1, P_COUNT = 2, P_STATUS = 3, P_SIGN = 4;
     public static final int STATUS_CLOSED = 0, STATUS_OPEN = 1, STATUS_RENT_PAUSED = 2;
+    public static final int P_SORT = P_SIGN + SignStyles.SLOTS;
+    public static final int SORT_SHOP = 0, SORT_LOW = 1, SORT_HIGH = 2, BUTTON_SORT = 2;
+    private static final Map<UUID, Integer> SORT_BY_PLAYER = new HashMap<>();
 
     private final UUID shopId;
     private final String shopName;
@@ -32,8 +38,9 @@ public class ShopBrowseScreenHandler extends AbstractContainerMenu {
     @Nullable private final UUID npcId;
     @Nullable private final PlayerShop shop;
     private final SimpleContainer rowInv = new SimpleContainer(PER_PAGE);
-    private final ContainerData props = new SimpleContainerData(P_SIGN + SignStyles.SLOTS);
+    private final ContainerData props = new SimpleContainerData(P_SORT + 1);
     private int page = 0;
+    private int sort = SORT_SHOP;
 
     private static final class ReadOnlySlot extends Slot {
         ReadOnlySlot(Container inv, int i, int x, int y) { super(inv, i, x, y); }
@@ -57,6 +64,7 @@ public class ShopBrowseScreenHandler extends AbstractContainerMenu {
         this.greeting = greeting;
         this.npcId = npcId;
         this.shop = shop;
+        if (shop != null) sort = SORT_BY_PLAYER.getOrDefault(inv.player.getUUID(), SORT_SHOP);
         this.addDataSlots(props);
         for (int i = 0; i < PER_PAGE; i++) {
             this.addSlot(new ReadOnlySlot(rowInv, i, -10000, -10000));
@@ -86,7 +94,8 @@ public class ShopBrowseScreenHandler extends AbstractContainerMenu {
                 : shop.isRentPaused() ? STATUS_RENT_PAUSED : STATUS_OPEN);
         SignStyles.write(props, P_SIGN, shop.getSign());
 
-        List<ShopListing> listings = shop.getListings();
+        List<ShopListing> listings = sorted(shop.getListings());
+        props.set(P_SORT, sort);
         int totalPages = Math.max(1, (listings.size() + PER_PAGE - 1) / PER_PAGE);
         if (page >= totalPages) page = totalPages - 1;
         if (page < 0) page = 0;
@@ -100,6 +109,18 @@ public class ShopBrowseScreenHandler extends AbstractContainerMenu {
             rowInv.setItem(i, idx < listings.size()
                     ? displayStack(listings.get(idx), shop != null && shop.isAdminMode()) : ItemStack.EMPTY);
         }
+    }
+
+    private List<ShopListing> sorted(List<ShopListing> all) {
+        if (sort == SORT_SHOP) return all;
+        List<ShopListing> out = new ArrayList<>(all);
+        out.sort((a, b) -> {
+            int pa = a.currentCoinPrice(), pb = b.currentCoinPrice();
+            if ((pa > 0) != (pb > 0)) return pa > 0 ? -1 : 1;
+            if (pa <= 0) return 0;
+            return sort == SORT_LOW ? Integer.compare(pa, pb) : Integer.compare(pb, pa);
+        });
+        return out;
     }
 
     static ItemStack displayStack(ShopListing listing, boolean adminStock) {
@@ -132,6 +153,11 @@ public class ShopBrowseScreenHandler extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer)) return false;
         if (id == 0) page = Math.max(0, page - 1);
         else if (id == 1) page = page + 1;
+        else if (id == BUTTON_SORT) {
+            sort = (sort + 1) % 3;
+            page = 0;
+            SORT_BY_PLAYER.put(player.getUUID(), sort);
+        }
         else return false;
         refresh();
         broadcastChanges();

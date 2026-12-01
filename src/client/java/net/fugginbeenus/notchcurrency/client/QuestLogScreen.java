@@ -14,6 +14,7 @@ public class QuestLogScreen extends Screen {
 
     private static final int W = 300, H = 220;
     private int px, py, scroll;
+    private static boolean byName;
 
     public QuestLogScreen() {
         super(Component.literal("Quest Log"));
@@ -30,6 +31,7 @@ public class QuestLogScreen extends Screen {
         for (BountyTrackerHud.Entry e : BountyTrackerHud.entries()) {
             if (e.quest()) out.add(e);
         }
+        if (byName) out.sort((a, b) -> a.desc().compareToIgnoreCase(b.desc()));
         return out;
     }
 
@@ -51,6 +53,12 @@ public class QuestLogScreen extends Screen {
     //?}
         NotchWidgets.panel(ctx, px, py, W, H);
         NotchWidgets.title(ctx, this.font, "Quest Log", px + W / 2, py + 8, NotchWidgets.Plate.PARCHMENT);
+        if (quests().size() > 1) {
+            String sortText = byName ? "A to Z" : "Added";
+            NotchWidgets.button(ctx, px + W - 80, py + 6, 68, 13, over(mouseX, mouseY, px + W - 80, py + 6, 68, 13), false);
+            ctx.drawString(this.font, sortText, px + W - 80 + (69 - this.font.width(sortText)) / 2, py + 9,
+                    NotchTheme.TEXT_DARK, false);
+        }
 
         List<BountyTrackerHud.Entry> list = quests();
         if (list.isEmpty()) {
@@ -100,6 +108,12 @@ public class QuestLogScreen extends Screen {
         *///?} else {
         super.render(ctx, mouseX, mouseY, delta);
         //?}
+        if (quests().size() > 1 && over(mouseX, mouseY, px + W - 80, py + 6, 68, 13)) {
+            ctx.renderComponentTooltip(this.font, List.of(
+                    Component.literal(byName ? "Sorted by: name" : "Sorted by: when added"),
+                    Component.literal("Click to change").withStyle(net.minecraft.ChatFormatting.DARK_GRAY)),
+                    mouseX, mouseY);
+        }
     }
 
     //? if >=1.21.11 {
@@ -114,6 +128,12 @@ public class QuestLogScreen extends Screen {
         if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) mouseX, my = (int) mouseY;
             int size = quests().size();
+            if (size > 1 && over(mx, my, px + W - 80, py + 6, 68, 13)) {
+                NotchWidgets.click();
+                byName = !byName;
+                scroll = 0;
+                return true;
+            }
             if (size > 6 && over(mx, my, px + 116, py + H - 26, 18, 16)) {
                 if (scroll > 0) {
                     NotchWidgets.click();

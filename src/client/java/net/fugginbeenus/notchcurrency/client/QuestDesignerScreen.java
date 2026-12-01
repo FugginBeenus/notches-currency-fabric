@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class QuestDesignerScreen extends Screen {
@@ -17,6 +18,7 @@ public class QuestDesignerScreen extends Screen {
     private static final int ROW_H = 31, ROWS = 5;
 
     public static java.util.UUID cameFromNpc = null;
+    private static boolean byName;
 
     private int px, py, scroll;
     private EditBox newNameField;
@@ -37,7 +39,12 @@ public class QuestDesignerScreen extends Screen {
         addRenderableWidget(newNameField);
     }
 
-    private List<QuestNames.Entry> quests() { return QuestNames.all(); }
+    private List<QuestNames.Entry> quests() {
+        if (!byName) return QuestNames.all();
+        List<QuestNames.Entry> out = new ArrayList<>(QuestNames.all());
+        out.sort((a, b) -> a.key().compareToIgnoreCase(b.key()));
+        return out;
+    }
 
     private boolean over(int mx, int my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -57,6 +64,12 @@ public class QuestDesignerScreen extends Screen {
     //?}
         NotchWidgets.panel(ctx, px, py, W, H);
         NotchWidgets.title(ctx, this.font, "Quest Designer", px + W / 2, py + 8, NotchWidgets.Plate.STEEL);
+        if (quests().size() > 1) {
+            String sortText = byName ? "A to Z" : "Added";
+            NotchWidgets.button(ctx, px + W - 80, py + 6, 68, 13, over(mouseX, mouseY, px + W - 80, py + 6, 68, 13), false);
+            ctx.drawString(this.font, sortText, px + W - 80 + (69 - this.font.width(sortText)) / 2, py + 9,
+                    NotchTheme.TEXT_DARK, false);
+        }
         NotchWidgets.centerText(ctx, this.font, "Write quests here, then hand them out anywhere.",
                 px + W / 2, py + 22, NotchTheme.TEXT_MUTED, false);
         NotchWidgets.divider(ctx, px + 8, py + 34, W - 16);
@@ -97,6 +110,12 @@ public class QuestDesignerScreen extends Screen {
         *///?} else {
         super.render(ctx, mouseX, mouseY, delta);
         //?}
+        if (quests().size() > 1 && over(mouseX, mouseY, px + W - 80, py + 6, 68, 13)) {
+            ctx.renderComponentTooltip(this.font, List.of(
+                    Component.literal(byName ? "Sorted by: name" : "Sorted by: when added"),
+                    Component.literal("Click to change").withStyle(net.minecraft.ChatFormatting.DARK_GRAY)),
+                    mouseX, mouseY);
+        }
     }
 
     //? if >=1.21.11 {
@@ -111,6 +130,12 @@ public class QuestDesignerScreen extends Screen {
         if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) mouseX, my = (int) mouseY;
             List<QuestNames.Entry> list = quests();
+            if (list.size() > 1 && over(mx, my, px + W - 80, py + 6, 68, 13)) {
+                NotchWidgets.click();
+                byName = !byName;
+                scroll = 0;
+                return true;
+            }
             int shown = Math.min(ROWS, Math.max(0, list.size() - scroll));
             for (int i = 0; i < shown; i++) {
                 int ry = py + 42 + i * ROW_H;

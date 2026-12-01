@@ -13,7 +13,6 @@ import net.fugginbeenus.notchcurrency.shop.ShopState;
 import net.fugginbeenus.notchcurrency.ui.ATMTestScreenHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -32,7 +31,6 @@ public final class NpcRoleDispatch {
             net.fugginbeenus.notchcurrency.npc.NpcText.say(sp, n, n.closedLineNow());
             return;
         }
-        MinecraftServer server = sp.level().getServer();
         switch (role) {
             case ADMIN_SHOP -> {
                 if (target == null) {
@@ -43,15 +41,7 @@ public final class NpcRoleDispatch {
             }
             case BANKER -> openAtm(sp);
             case AUCTIONEER -> openAuction(sp);
-            case MAILBOX -> {
-                net.fugginbeenus.notchcurrency.mail.MailSweep.run(server);
-                int taken = net.fugginbeenus.notchcurrency.mail.MailManager.collectAll(sp);
-                if (taken == 0) {
-                    net.fugginbeenus.notchcurrency.compat.Msg.chat(sp,
-                            net.minecraft.network.chat.Component.literal("Your mail is empty.")
-                                    .withStyle(net.minecraft.ChatFormatting.GRAY));
-                }
-            }
+            case MAILBOX -> net.fugginbeenus.notchcurrency.mail.MailManager.openInbox(sp);
             case RAFFLE -> RaffleManager.openScreen(sp);
             case BOUNTY -> BountyManager.openScreen(sp);
             case DEALER -> SlotMachineManager.openScreen(sp);
@@ -75,7 +65,7 @@ public final class NpcRoleDispatch {
             case SHOP, ADMIN_SHOP -> "Browse the shop";
             case BANKER -> "Open the bank";
             case AUCTIONEER -> "Auction house";
-            case MAILBOX -> "Collect my mail";
+            case MAILBOX -> "Check my mail";
             case RAFFLE -> "Try the raffle";
             case BOUNTY -> "See the bounties";
             case DEALER -> "Play the slots";

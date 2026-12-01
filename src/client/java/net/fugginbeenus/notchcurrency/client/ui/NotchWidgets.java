@@ -107,6 +107,58 @@ public final class NotchWidgets {
         ctx.drawString(tr, label, cx - tr.width(label) / 2, y, color, shadow);
     }
 
+    public record Icon(String marks, int[] colors, String... rows) {}
+
+    public static final Icon ICON_SORT = new Icon("ow", new int[]{0xFF3A3A3A, 0xFFF5ECD2},
+            "..ooo....o.",
+            ".owwwo...o.",
+            "owwowwo..o.",
+            "owwoowo..o.",
+            "owwwwwo.ooo",
+            ".owwwo...o.",
+            "..ooo......");
+
+    public static void iconButton(GuiGraphics ctx, int bx, int by, int w, int h, boolean hov, Icon icon) {
+        button(ctx, bx, by, w, h, hov, false);
+        int iw = 0;
+        for (String row : icon.rows()) iw = Math.max(iw, row.length());
+        int ox = bx + (w - iw) / 2, oy = by + (h - icon.rows().length) / 2;
+        for (int r = 0; r < icon.rows().length; r++) {
+            String row = icon.rows()[r];
+            for (int c = 0; c < row.length(); c++) {
+                int k = icon.marks().indexOf(row.charAt(c));
+                if (k >= 0) ctx.fill(ox + c, oy + r, ox + c + 1, oy + r + 1, icon.colors()[k]);
+            }
+        }
+    }
+
+    public static void listTooltip(GuiGraphics ctx, Font font, int screenW, int screenH, int mouseX, int mouseY,
+                                   Component title, String[] options, String activeLabel) {
+        net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
+        net.fugginbeenus.notchcurrency.compat.Render.translateGui(ctx, 0.0F, 0.0F);
+        int maxWidth = font.width(title);
+        for (String opt : options) maxWidth = Math.max(maxWidth, font.width("• " + opt));
+        int lineHeight = font.lineHeight + 2;
+        int boxWidth = maxWidth + 8;
+        int boxHeight = (1 + options.length) * lineHeight + 8;
+        int x = mouseX + 8;
+        int y = mouseY + 8;
+        if (x + boxWidth > screenW) x = screenW - boxWidth - 4;
+        if (y + boxHeight > screenH) y = screenH - boxHeight - 4;
+        ctx.fill(x, y, x + boxWidth, y + boxHeight, 0xF0101010);
+        int textX = x + 4;
+        int textY = y + 4;
+        ctx.drawString(font, title, textX, textY, 0xFFFFFFFF);
+        textY += lineHeight;
+        ctx.fill(x + 2, textY - 2, x + boxWidth - 2, textY - 1, 0xFF404040);
+        for (String opt : options) {
+            ctx.drawString(font, Component.literal("• " + opt), textX, textY,
+                    opt.equals(activeLabel) ? 0xFFFFD37F : 0xFFE0E0E0);
+            textY += lineHeight;
+        }
+        net.fugginbeenus.notchcurrency.compat.Render.popGui(ctx);
+    }
+
     public enum Plate {
         PLAIN, STEEL, BRASS, MARQUEE, STAMP, PARCHMENT, WOOD
     }

@@ -23,7 +23,9 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
     private static final int W = 248, H = 240;
     private static final int LIST_X = 8, LIST_Y = 22, ROW_W = 158, ROW_H = 20, ROW_STEP = 21;
     private static final int PV_X = 174, PV_Y = 22, PV_W = 68, PV_H = 126;
-    private static final int PG_LX = 174, PG_RX = 228, PG_Y = 136, PG_BW = 14, PG_H = 13;
+    private static final int PG_LX = 174, PG_RX = 213, PG_Y = 136, PG_BW = 12, PG_H = 13;
+    private static final int SORT_X = 227, SORT_W = 15;
+    private static final String[] SORT_OPTIONS = {"Shop order", "Low price", "High price"};
 
     private static ItemStack coin;
 
@@ -67,6 +69,13 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
 
     private int rowY(int i) { return this.topPos + LIST_Y + i * ROW_STEP; }
     private int pages() { return Math.max(1, menu.prop(ShopBrowseScreenHandler.P_TOTAL_PAGES)); }
+    private String sortLabel() {
+        int mode = menu.prop(ShopBrowseScreenHandler.P_SORT);
+        return SORT_OPTIONS[mode >= 0 && mode < SORT_OPTIONS.length ? mode : 0];
+    }
+    private boolean overSort(double mx, double my) {
+        return over((int) mx, (int) my, leftPos + SORT_X, topPos + PG_Y, SORT_W, PG_H);
+    }
     private int page() { return menu.prop(ShopBrowseScreenHandler.P_PAGE); }
     private boolean open() { return menu.prop(ShopBrowseScreenHandler.P_STATUS) == ShopBrowseScreenHandler.STATUS_OPEN; }
 
@@ -130,12 +139,11 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
             ctx.renderItemDecorations(this.font, c.icon(), x + LIST_X + ROW_W - 20, ry + 2);
         }
 
-        if (pages() > 1) {
-            NotchWidgets.pager(ctx, this.font, x + PG_LX, x + PG_RX, y + PG_Y, PG_BW, PG_H, page() + 1, pages(),
-                    over(mouseX, mouseY, x + PG_LX, y + PG_Y, PG_BW, PG_H),
-                    over(mouseX, mouseY, x + PG_RX, y + PG_Y, PG_BW, PG_H));
-        }
-
+        NotchWidgets.pager(ctx, this.font, x + PG_LX, x + PG_RX, y + PG_Y, PG_BW, PG_H, page() + 1, pages(),
+                over(mouseX, mouseY, x + PG_LX, y + PG_Y, PG_BW, PG_H),
+                over(mouseX, mouseY, x + PG_RX, y + PG_Y, PG_BW, PG_H));
+        NotchWidgets.iconButton(ctx, x + SORT_X, y + PG_Y, SORT_W, PG_H, overSort(mouseX, mouseY),
+                NotchWidgets.ICON_SORT);
         preview.drawBust(ctx, x + PV_X, y + PV_Y, PV_W, previewH(), menu.npcId());
         NotchWidgets.divider(ctx, x + 8, y + 153, W - 16);
 
@@ -167,7 +175,7 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
         }
     }
 
-    private int previewH() { return pages() > 1 ? PV_H - 16 : PV_H; }
+    private int previewH() { return PV_H - 16; }
 
     //? if >=26.1 {
     /*@Override
@@ -184,6 +192,7 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
         *///?} else {
         super.render(ctx, mouseX, mouseY, delta);
         //?}
+        this.renderTooltip(ctx, mouseX, mouseY);
         for (int i = 0; i < ShopBrowseScreenHandler.VIS_ROWS; i++) {
             Cell c = cell(i);
             if (c != null && over(mouseX, mouseY, leftPos + LIST_X, rowY(i), ROW_W, ROW_H)) {
@@ -256,11 +265,16 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
                     }
                 }
             }
-            if (pages() > 1 && over(mx, my, leftPos + PG_LX, topPos + PG_Y, PG_BW, PG_H)) {
+            if (overSort(mx, my)) {
+                NotchWidgets.click();
+                clickButton(ShopBrowseScreenHandler.BUTTON_SORT);
+                return true;
+            }
+            if (over(mx, my, leftPos + PG_LX, topPos + PG_Y, PG_BW, PG_H)) {
                 if (page() > 0) { NotchWidgets.tick(); clickButton(0); }
                 return true;
             }
-            if (pages() > 1 && over(mx, my, leftPos + PG_RX, topPos + PG_Y, PG_BW, PG_H)) {
+            if (over(mx, my, leftPos + PG_RX, topPos + PG_Y, PG_BW, PG_H)) {
                 if (page() + 1 < pages()) { NotchWidgets.tick(); clickButton(1); }
                 return true;
             }
@@ -288,6 +302,21 @@ public class ShopBrowseScreen extends AbstractContainerScreen<ShopBrowseScreenHa
         *///?} else {
         return super.mouseScrolled(mouseX, mouseY, amount);
         //?}
+    }
+
+    //? if >=26.1 {
+    /*@Override
+    protected void extractTooltip(GuiGraphics ctx, int mouseX, int mouseY) {
+    *///?} else {
+    @Override
+    protected void renderTooltip(GuiGraphics ctx, int mouseX, int mouseY) {
+    //?}
+        if (overSort(mouseX, mouseY)) {
+            NotchWidgets.listTooltip(ctx, this.font, this.width, this.height, mouseX, mouseY,
+                    Component.literal("Sort by"), SORT_OPTIONS, sortLabel());
+            return;
+        }
+        super.renderTooltip(ctx, mouseX, mouseY);
     }
 
     private void clickButton(int id) {
