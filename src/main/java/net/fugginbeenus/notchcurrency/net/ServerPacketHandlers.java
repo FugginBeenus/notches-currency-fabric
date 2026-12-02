@@ -229,7 +229,9 @@ public final class ServerPacketHandlers {
                                     .withStyle(ChatFormatting.RED));
                             return;
                         }
-                        if (action == 0) net.fugginbeenus.notchcurrency.economy.loan.LoanManager.borrow(player, amount, lender);
+                        if (action == 0) net.fugginbeenus.notchcurrency.economy.loan.LoanManager.borrow(player, amount, lender,
+                                player.containerMenu instanceof net.fugginbeenus.notchcurrency.economy.loan.LoanScreenHandler t
+                                        ? t.terms() : net.fugginbeenus.notchcurrency.economy.loan.LoanTerms.server());
                         else net.fugginbeenus.notchcurrency.economy.loan.LoanManager.repay(player, amount);
                     });
                 }
@@ -430,6 +432,69 @@ public final class ServerPacketHandlers {
                     net.fugginbeenus.notchcurrency.mail.MailManager.openInbox(player);
                 } else {
                     net.fugginbeenus.notchcurrency.mail.MailManager.openPost(player, aim);
+                }
+            });
+        });
+
+        Net.registerServerReceiver(NotchPackets.LOAN_APPLY, (server, player, buf) -> {
+            long amount = buf.readVarLong();
+            int days = buf.readVarInt();
+            String note = buf.readUtf(128);
+            boolean fromBanker = buf.readBoolean();
+            server.execute(() -> {
+                if (!net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.apply(player, amount, days, note,
+                        fromBanker)) return;
+                if (fromBanker && net.fugginbeenus.notchcurrency.economy.npc.BankerTabs.banker(player) != null) {
+                    net.fugginbeenus.notchcurrency.economy.npc.BankerTabs.switchTo(player,
+                            net.fugginbeenus.notchcurrency.economy.npc.BankerTabs.LOANS);
+                } else {
+                    net.fugginbeenus.notchcurrency.economy.loan.LoanManager.openScreen(player);
+                }
+            });
+        });
+
+        Net.registerServerReceiver(NotchPackets.LOAN_WITHDRAW, (server, player, buf) ->
+                server.execute(() -> net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.withdraw(player)));
+
+        Net.registerServerReceiver(NotchPackets.LOAN_DECIDE, (server, player, buf) -> {
+            UUID id = buf.readUUID();
+            boolean approve = buf.readBoolean();
+            String message = buf.readUtf(256);
+            server.execute(() -> {
+                net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.decide(player, id, approve, message);
+                if (net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.waitingCount(player) > 0) {
+                    net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.openList(player);
+                }
+            });
+        });
+
+        Net.registerServerReceiver(NotchPackets.LOAN_APPS_OPEN, (server, player, buf) ->
+                server.execute(() -> net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.openList(player)));
+
+        Net.registerServerReceiver(NotchPackets.LOAN_APP_OPEN, (server, player, buf) -> {
+            UUID id = buf.readUUID();
+            server.execute(() -> net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.openApp(player, id));
+        });
+
+        Net.registerServerReceiver(NotchPackets.LOAN_TERMS_OPEN, (server, player, buf) -> {
+            UUID id = buf.readUUID();
+            server.execute(() -> {
+                if (player.serverLevel().getEntity(id) instanceof net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc
+                        && npc.canEdit(player)) {
+                    net.fugginbeenus.notchcurrency.economy.loan.LoanManager.sendTerms(player, npc);
+                }
+            });
+        });
+
+        Net.registerServerReceiver(NotchPackets.LOAN_TERMS_SET, (server, player, buf) -> {
+            UUID id = buf.readUUID();
+            long limit = buf.readVarLong();
+            int days = buf.readVarInt();
+            int interest = buf.readVarInt();
+            server.execute(() -> {
+                if (player.serverLevel().getEntity(id) instanceof net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc
+                        && npc.canEdit(player)) {
+                    net.fugginbeenus.notchcurrency.economy.loan.LoanManager.setTerms(player, npc, limit, days, interest);
                 }
             });
         });

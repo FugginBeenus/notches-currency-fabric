@@ -138,6 +138,9 @@ public final class NotchConfig {
         public int overdueInterestPercent = 20;
         public int debtCeilingMultiplier = 3;
         public boolean needsTreasury = false;
+        public boolean requests = false;
+        public int requestDays = 3;
+        public int collectDays = 7;
     }
 
     public static final class Crate {

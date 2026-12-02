@@ -98,6 +98,7 @@ public class NotchCurrency implements ModInitializer {
         BountyManager.init();
         net.fugginbeenus.notchcurrency.economy.bounty.VillageBoards.init();
         net.fugginbeenus.notchcurrency.economy.loan.LoanManager.init();
+        net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.init();
         net.fugginbeenus.notchcurrency.economy.gambling.GamblingManager.init();
         NpcRoleInteractionHandler.register();
         NotchConfig cfg = NotchConfigIO.load();
@@ -155,6 +156,7 @@ public class NotchCurrency implements ModInitializer {
             ServerLevel world = sp.serverLevel();
             AuctionState state = AuctionState.get(world);
             state.onPlayerJoin(sp);
+            net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.onJoin(sp);
             RaffleManager.remindOnJoin(sp);
             net.fugginbeenus.notchcurrency.mail.MailSweep.run(server);
             net.fugginbeenus.notchcurrency.mail.MailManager.greet(sp);

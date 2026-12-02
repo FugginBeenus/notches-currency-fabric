@@ -203,7 +203,8 @@ set to a House, it uses the House bank.
 - **Dialogue**: **Pay coins** comes out of the bank and **Charge coins** goes into it.
 - **Banker loans**: the Banker lends from the bank, only to members, and repayments with interest go
   back into it. A player has one loan at a time, so they pay off one lender before borrowing from
-  another.
+  another. The founder sets the Banker's [loan terms](10.-Money-Sinks-and-Faucets#loans-detail) and
+  answers its [loan requests](10.-Money-Sinks-and-Faucets#loan-requests).
 - When the bank is too low, the NPC says so and nothing is paid.
 - The switch turns off when the NPC gets a new faction, or goes to a new owner who could not turn it
   on (a placed pack, a Transfer, or a loaded preset).

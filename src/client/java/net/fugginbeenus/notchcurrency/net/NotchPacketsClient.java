@@ -656,8 +656,32 @@ public final class NotchPacketsClient {
             long balance = buf.readVarLong();
             boolean canDeposit = buf.readBoolean();
             boolean canWithdraw = buf.readBoolean();
+            int waiting = buf.readVarInt();
             client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.FactionBankScreen(
-                    name, color, balance, canDeposit, canWithdraw)));
+                    name, color, balance, canDeposit, canWithdraw, waiting)));
+        });
+
+        NetClient.registerClientReceiver(NotchPackets.LOAN_APPS, (client, buf) -> {
+            int n = buf.readVarInt();
+            java.util.List<net.fugginbeenus.notchcurrency.client.LoanAppsScreen.Row> rows = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                rows.add(new net.fugginbeenus.notchcurrency.client.LoanAppsScreen.Row(buf.readUUID(), buf.readUtf(),
+                        buf.readVarLong(), buf.readVarInt(), buf.readUtf()));
+            }
+            client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.LoanAppsScreen(rows)));
+        });
+
+        NetClient.registerClientReceiver(NotchPackets.LOAN_APP_VIEW, (client, buf) -> {
+            var view = new net.fugginbeenus.notchcurrency.client.LoanAppScreen.View(buf.readUUID(), buf.readUtf(),
+                    buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(),
+                    buf.readBoolean());
+            client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.LoanAppScreen(view)));
+        });
+
+        NetClient.registerClientReceiver(NotchPackets.LOAN_TERMS, (client, buf) -> {
+            var terms = new net.fugginbeenus.notchcurrency.client.LoanTermsScreen.Terms(buf.readUUID(), buf.readVarLong(),
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean());
+            client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.LoanTermsScreen(terms)));
         });
 
         NetClient.registerClientReceiver(NotchPackets.TEXT_TAGS, (client, buf) -> {
@@ -729,6 +753,52 @@ public final class NotchPacketsClient {
         var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
         buf.writeUUID(new java.util.UUID(0L, 0L));
         NetClient.sendToServer(NotchPackets.MAIL_TAKE, buf);
+    }
+
+    public static void sendLoanApply(long amount, int days, String note, boolean fromBanker) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeVarLong(amount);
+        buf.writeVarInt(days);
+        buf.writeUtf(note, 128);
+        buf.writeBoolean(fromBanker);
+        NetClient.sendToServer(NotchPackets.LOAN_APPLY, buf);
+    }
+
+    public static void sendLoanWithdraw() {
+        NetClient.sendToServer(NotchPackets.LOAN_WITHDRAW, net.fugginbeenus.notchcurrency.compat.Net.emptyBuf());
+    }
+
+    public static void sendLoanDecide(UUID id, boolean approve, String message) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(id);
+        buf.writeBoolean(approve);
+        buf.writeUtf(message, 256);
+        NetClient.sendToServer(NotchPackets.LOAN_DECIDE, buf);
+    }
+
+    public static void sendLoanAppsOpen() {
+        NetClient.sendToServer(NotchPackets.LOAN_APPS_OPEN, net.fugginbeenus.notchcurrency.compat.Net.emptyBuf());
+    }
+
+    public static void sendLoanAppOpen(UUID id) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(id);
+        NetClient.sendToServer(NotchPackets.LOAN_APP_OPEN, buf);
+    }
+
+    public static void sendLoanTermsOpen(UUID npcId) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(npcId);
+        NetClient.sendToServer(NotchPackets.LOAN_TERMS_OPEN, buf);
+    }
+
+    public static void sendLoanTermsSet(UUID npcId, long limit, int days, int interest) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(npcId);
+        buf.writeVarLong(limit);
+        buf.writeVarInt(days);
+        buf.writeVarInt(interest);
+        NetClient.sendToServer(NotchPackets.LOAN_TERMS_SET, buf);
     }
 
     public static void sendBankTab(int tab) {

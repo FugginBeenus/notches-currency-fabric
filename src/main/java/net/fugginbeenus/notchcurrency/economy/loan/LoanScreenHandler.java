@@ -20,11 +20,15 @@ public class LoanScreenHandler extends AbstractContainerMenu {
     public static final int P_LENDER_HERE = 6;
     public static final int P_MEMBER    = 7;
     public static final int P_LENDABLE  = 8;
-    private static final int PROP_COUNT = 9;
+    public static final int P_REQUESTS  = 9;
+    public static final int P_APP       = 10;
+    public static final int APP_NONE = 0, APP_PENDING = 1, APP_APPROVED = 2;
+    private static final int PROP_COUNT = 11;
 
     private final Inventory playerInv;
     private final Level world;
     private final String lenderId;
+    private final LoanTerms terms;
     private final net.fugginbeenus.notchcurrency.core.WideData props = new net.fugginbeenus.notchcurrency.core.WideData(PROP_COUNT);
 
     public LoanScreenHandler(int containerId, Inventory inv) {
@@ -32,9 +36,14 @@ public class LoanScreenHandler extends AbstractContainerMenu {
     }
 
     public LoanScreenHandler(int containerId, Inventory inv, String lenderId) {
+        this(containerId, inv, lenderId, null);
+    }
+
+    public LoanScreenHandler(int containerId, Inventory inv, String lenderId, LoanTerms terms) {
         super(ModScreenHandlers.LOAN, containerId);
         this.playerInv = inv;
         this.lenderId = lenderId == null ? "" : lenderId;
+        this.terms = terms;
         this.world = inv.player.level();
         this.addDataSlots(props.halves());
         refresh();
@@ -42,6 +51,10 @@ public class LoanScreenHandler extends AbstractContainerMenu {
 
     public String lenderId() {
         return lenderId;
+    }
+
+    public LoanTerms terms() {
+        return terms == null ? LoanTerms.server() : terms;
     }
 
     public int prop(int i) {
@@ -53,9 +66,12 @@ public class LoanScreenHandler extends AbstractContainerMenu {
         if (!(playerInv.player instanceof ServerPlayer sp) || sp.level().getServer() == null) return;
         props.set(P_ENABLED, LoanManager.isEnabled() ? 1 : 0);
         props.set(P_DEBT, clamp(LoanState.get(sp.level().getServer()).getDebt(sp.getUUID())));
-        props.set(P_MAX, clamp(LoanManager.getMaxDebt()));
-        props.set(P_INTEREST, LoanManager.getInterestPercent());
-        props.set(P_TERM, LoanManager.getTermDays());
+        LoanTerms t = terms();
+        props.set(P_MAX, clamp(t.limit()));
+        props.set(P_INTEREST, t.interest());
+        props.set(P_TERM, t.days());
+        props.set(P_REQUESTS, LoanManager.requestsOn() ? 1 : 0);
+        props.set(P_APP, LoanApplications.stateFor(sp.level().getServer(), sp.getUUID()));
         props.set(P_DAYS_LEFT, LoanManager.daysLeft(sp.level().getServer(), sp.getUUID()));
         LoanState loans = LoanState.get(sp.level().getServer());
         props.set(P_LENDER_HERE, loans.getDebt(sp.getUUID()) <= 0

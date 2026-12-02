@@ -204,6 +204,9 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     private boolean fightRivalFactions = false;
     private String factionId = "";
     private boolean usesFactionBank;
+    private long loanLimit = -1;
+    private int loanDays = -1;
+    private int loanInterest = -1;
     private int actionSweepVersion = 0;
     private String voiceSound = "";
     private int voicePitch = 100;
@@ -1077,6 +1080,14 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     public String getFactionId() { return factionId; }
     public boolean usesFactionBank() { return usesFactionBank; }
     public void setUsesFactionBank(boolean on) { this.usesFactionBank = on; }
+    public long getLoanLimit() { return loanLimit; }
+    public int getLoanDays() { return loanDays; }
+    public int getLoanInterest() { return loanInterest; }
+    public void setLoanTerms(long limit, int days, int interest) {
+        this.loanLimit = limit;
+        this.loanDays = days;
+        this.loanInterest = interest;
+    }
     public void setFactionId(String id) {
         String next = id == null ? "" : id;
         if (!this.factionId.equals(next)) {
@@ -1942,6 +1953,9 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
         nbt.putBoolean("AttackMonsters", attackMonsters);
         nbt.putString("Faction", factionId);
         nbt.putBoolean("FactionBank", usesFactionBank);
+        nbt.putLong("LoanLimit", loanLimit);
+        nbt.putInt("LoanDays", loanDays);
+        nbt.putInt("LoanInterest", loanInterest);
         nbt.putInt("ActionSweep", actionSweepVersion);
         nbt.putBoolean("FightRivalFactions", fightRivalFactions);
         nbt.putInt("StatMaxHealth", (int) Math.round(this.getAttributeValue(Attributes.MAX_HEALTH)));
@@ -2073,6 +2087,9 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
         if (nbt.contains("AttackMonsters")) attackMonsters = nbt.getBoolean("AttackMonsters");
         if (nbt.contains("Faction")) factionId = nbt.getString("Faction");
         usesFactionBank = nbt.getBoolean("FactionBank");
+        loanLimit = nbt.contains("LoanLimit") ? nbt.getLong("LoanLimit") : -1;
+        loanDays = nbt.contains("LoanDays") ? nbt.getInt("LoanDays") : -1;
+        loanInterest = nbt.contains("LoanInterest") ? nbt.getInt("LoanInterest") : -1;
         actionSweepVersion = nbt.getInt("ActionSweep");
         if (nbt.contains("FightRivalFactions")) fightRivalFactions = nbt.getBoolean("FightRivalFactions");
         if (nbt.contains("WatchPlayers")) setWatchPlayers(nbt.getBoolean("WatchPlayers"));

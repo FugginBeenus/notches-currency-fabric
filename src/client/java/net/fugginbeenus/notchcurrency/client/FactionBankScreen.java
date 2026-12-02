@@ -13,19 +13,22 @@ import net.minecraft.network.chat.Component;
 
 public class FactionBankScreen extends Screen {
 
-    private static final int W = 176, H = 126, PAD = 12, BTN_W = W - PAD * 2, BTN_Y = 98, BTN_H = 18;
+    private static final int W = 176, H = 126, PAD = 12, BTN_W = W - PAD * 2, BTN_Y = 98, BTN_H = 18, APPS_Y = 122, APPS_H = 16;
 
     private final String name;
     private final ChatFormatting color;
     private final long balance;
     private final boolean canDeposit;
     private final boolean canWithdraw;
+    private final int waiting;
+    private final int h;
     private final BankTabs.State tabs;
     private final int tabsH;
     private int px, py;
     private EditBox amountField;
 
-    public FactionBankScreen(String name, String color, long balance, boolean canDeposit, boolean canWithdraw) {
+    public FactionBankScreen(String name, String color, long balance, boolean canDeposit, boolean canWithdraw,
+                             int waiting) {
         super(Component.literal("Faction Bank"));
         this.name = name;
         ChatFormatting parsed = Colors.byName(color);
@@ -33,6 +36,8 @@ public class FactionBankScreen extends Screen {
         this.balance = balance;
         this.canDeposit = canDeposit;
         this.canWithdraw = canWithdraw;
+        this.waiting = waiting;
+        this.h = waiting >= 0 ? H + 22 : H;
         this.tabs = BankTabs.take();
         this.tabsH = tabs == null ? 0 : BankTabs.H;
     }
@@ -40,7 +45,7 @@ public class FactionBankScreen extends Screen {
     @Override
     protected void init() {
         px = (this.width - W) / 2;
-        py = (tabs != null ? (this.height - BankTabs.TALL) / 2 : (this.height - H) / 2) + tabsH;
+        py = (tabs != null ? (this.height - BankTabs.TALL) / 2 : (this.height - h) / 2) + tabsH;
         amountField = new EditBox(this.font, px + PAD + 4, py + 80, BTN_W - 8, 10, Component.literal("Amount"));
         amountField.setMaxLength(12);
         amountField.setBordered(false);
@@ -58,7 +63,7 @@ public class FactionBankScreen extends Screen {
     @Override
     public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
     //?}
-        NotchWidgets.panel(ctx, px, py - tabsH, W, H + tabsH);
+        NotchWidgets.panel(ctx, px, py - tabsH, W, h + tabsH);
         NotchWidgets.title(ctx, this.font, tabs != null ? "Bank" : "Faction Bank", px + W / 2, py - tabsH + 8, NotchWidgets.Plate.BRASS);
         if (tabs != null) BankTabs.draw(ctx, this.font, tabs, px, py - tabsH, W, mouseX, mouseY);
 
@@ -85,6 +90,10 @@ public class FactionBankScreen extends Screen {
             NotchWidgets.goldButton(ctx, this.font, px + PAD, y, BTN_W, BTN_H, "Withdraw",
                     over(mouseX, mouseY, px + PAD, y, BTN_W, BTN_H));
         }
+        if (waiting >= 0) {
+            NotchWidgets.neutralButton(ctx, this.font, px + PAD, py + APPS_Y, BTN_W, APPS_H,
+                    "Loan applications (" + waiting + ")", over(mouseX, mouseY, px + PAD, py + APPS_Y, BTN_W, APPS_H));
+        }
         //? if >=26.1 {
         /*super.extractRenderState(ctx, mouseX, mouseY, delta);
         *///?} else {
@@ -104,6 +113,11 @@ public class FactionBankScreen extends Screen {
         if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) mouseX, my = (int) mouseY;
             if (tabs != null && BankTabs.click(tabs, px, py - tabsH, W, mx, my)) return true;
+            if (waiting >= 0 && over(mx, my, px + PAD, py + APPS_Y, BTN_W, APPS_H)) {
+                NotchWidgets.click();
+                NotchPacketsClient.sendLoanAppsOpen();
+                return true;
+            }
             int half = (BTN_W - 6) / 2;
             int y = py + BTN_Y;
             boolean both = canDeposit && canWithdraw;

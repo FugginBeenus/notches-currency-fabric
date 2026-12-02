@@ -94,6 +94,10 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
             ctx.drawString(this.font, "Only members can borrow here.", x + 12, y + 100, NotchTheme.TEXT_RED, false);
         } else if (menu.prop(LoanScreenHandler.P_LENDER_HERE) == 0) {
             ctx.drawString(this.font, "You owe another lender.", x + 12, y + 100, NotchTheme.TEXT_RED, false);
+        } else if (debt <= 0 && requests() && app() == LoanScreenHandler.APP_PENDING) {
+            ctx.drawString(this.font, "Your application is waiting.", x + 12, y + 100, NotchTheme.TEXT_MUTED, false);
+        } else if (debt <= 0 && requests() && app() == LoanScreenHandler.APP_APPROVED) {
+            ctx.drawString(this.font, "Approved! Check your mail.", x + 12, y + 100, NotchTheme.GREEN_LO, false);
         } else if (debt <= 0) {
             ctx.drawString(this.font, "No active loan.", x + 12, y + 100, NotchTheme.TEXT_MUTED, false);
         } else if (daysLeft <= 0) {
@@ -116,8 +120,24 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
         }
         NotchWidgets.primaryButton(ctx, this.font, x + REPAY_X, y + BTN_Y, BTN_W, BTN_H, "Repay",
                 over(mouseX, mouseY, x + REPAY_X, y + BTN_Y, BTN_W, BTN_H));
-        NotchWidgets.neutralButton(ctx, this.font, x + ALL_X, y + ALL_Y, ALL_W, ALL_H, "Repay Everything",
-                over(mouseX, mouseY, x + ALL_X, y + ALL_Y, ALL_W, ALL_H));
+        if (requests()) {
+            NotchWidgets.neutralButton(ctx, this.font, x + ALL_X, y + ALL_Y, BTN_W, ALL_H, "Repay all",
+                    over(mouseX, mouseY, x + ALL_X, y + ALL_Y, BTN_W, ALL_H));
+            int app = app();
+            boolean hov = over(mouseX, mouseY, x + REPAY_X, y + ALL_Y, BTN_W, ALL_H);
+            if (app == LoanScreenHandler.APP_PENDING) {
+                NotchWidgets.neutralButton(ctx, this.font, x + REPAY_X, y + ALL_Y, BTN_W, ALL_H, "Take back", hov);
+            } else if (app == LoanScreenHandler.APP_NONE && canAsk(debt)) {
+                NotchWidgets.neutralButton(ctx, this.font, x + REPAY_X, y + ALL_Y, BTN_W, ALL_H, "Ask for more", hov);
+            } else {
+                NotchWidgets.disabledButton(ctx, x + REPAY_X, y + ALL_Y, BTN_W, ALL_H);
+                NotchWidgets.centerText(ctx, this.font, app == LoanScreenHandler.APP_APPROVED ? "In the mail" : "Ask for more",
+                        x + REPAY_X + BTN_W / 2, y + ALL_Y + 3, 0xFF6E6E6E, false);
+            }
+        } else {
+            NotchWidgets.neutralButton(ctx, this.font, x + ALL_X, y + ALL_Y, ALL_W, ALL_H, "Repay Everything",
+                    over(mouseX, mouseY, x + ALL_X, y + ALL_Y, ALL_W, ALL_H));
+        }
         //? if >=26.1 {
         /*
         super.extractContents(ctx, mouseX, mouseY, delta);
@@ -135,6 +155,28 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
 
     private String lender() {
         return tabs != null && !tabs.lender().isEmpty() ? tabs.lender() : "the server";
+    }
+
+    private boolean requests() {
+        return menu.prop(LoanScreenHandler.P_REQUESTS) == 1;
+    }
+
+    private int app() {
+        return menu.prop(LoanScreenHandler.P_APP);
+    }
+
+    private boolean canAsk(long debt) {
+        return canBorrow() && debt <= 0;
+    }
+
+    private void openApply() {
+        long max = menu.prop(LoanScreenHandler.P_MAX) & 0xFFFFFFFFL;
+        int term = menu.prop(LoanScreenHandler.P_TERM), interest = menu.prop(LoanScreenHandler.P_INTEREST);
+        String lender = lender();
+        boolean fromBanker = tabs != null;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null) mc.player.closeContainer();
+        mc.setScreen(new LoanApplyScreen(max, term, interest, lender, fromBanker));
     }
 
     private boolean canBorrow() {
@@ -178,7 +220,20 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
                 return true;
             }
             if (over(mx, my, this.leftPos + REPAY_X, this.topPos + BTN_Y, BTN_W, BTN_H)) { NotchWidgets.click(); send(1, amount()); return true; }
-            if (over(mx, my, this.leftPos + ALL_X, this.topPos + ALL_Y, ALL_W, ALL_H)) { NotchWidgets.click(); send(1, 0); return true; }
+            if (requests()) {
+                if (over(mx, my, this.leftPos + ALL_X, this.topPos + ALL_Y, BTN_W, ALL_H)) { NotchWidgets.click(); send(1, 0); return true; }
+                if (over(mx, my, this.leftPos + REPAY_X, this.topPos + ALL_Y, BTN_W, ALL_H)) {
+                    long debt = menu.prop(LoanScreenHandler.P_DEBT) & 0xFFFFFFFFL;
+                    if (app() == LoanScreenHandler.APP_PENDING) {
+                        NotchWidgets.click();
+                        net.fugginbeenus.notchcurrency.net.NotchPacketsClient.sendLoanWithdraw();
+                    } else if (app() == LoanScreenHandler.APP_NONE && canAsk(debt)) {
+                        NotchWidgets.click();
+                        openApply();
+                    }
+                    return true;
+                }
+            } else if (over(mx, my, this.leftPos + ALL_X, this.topPos + ALL_Y, ALL_W, ALL_H)) { NotchWidgets.click(); send(1, 0); return true; }
         }
         //? if >=1.21.11 {
         /*return super.mouseClicked(event, doubleClick);

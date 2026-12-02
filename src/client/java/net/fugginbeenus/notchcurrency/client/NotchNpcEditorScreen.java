@@ -778,10 +778,22 @@ public class NotchNpcEditorScreen extends Screen {
                                 : "Locked: only admins and the founder can change this.").withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        NotchWidgets.centerText(ctx, this.font, "Recruiters sign players up.",
-                px + W / 2, py + 192, NotchTheme.TEXT_MUTED, false);
-        NotchWidgets.centerText(ctx, this.font, "Guards use it to tell friend from foe.",
-                px + W / 2, py + 202, NotchTheme.TEXT_MUTED, false);
+        if (currentRole == NpcRole.BANKER && pendingRole == null) {
+            boolean hover = over(mx, my, px + 40, py + 191, 220, 16);
+            NotchWidgets.neutralButton(ctx, this.font, px + 40, py + 191, 220, 16, "Loan terms...", hover);
+            if (hover) {
+                tooltip = java.util.List.of(
+                        Component.literal("Loan terms").withStyle(ChatFormatting.WHITE),
+                        Component.literal("How much this Banker lends at once,").withStyle(ChatFormatting.GRAY),
+                        Component.literal("for how many days, and at what rate.").withStyle(ChatFormatting.GRAY),
+                        Component.literal("With Loan requests on, players can ask for more.").withStyle(ChatFormatting.GRAY));
+            }
+        } else {
+            NotchWidgets.centerText(ctx, this.font, "Recruiters sign players up.",
+                    px + W / 2, py + 192, NotchTheme.TEXT_MUTED, false);
+            NotchWidgets.centerText(ctx, this.font, "Guards use it to tell friend from foe.",
+                    px + W / 2, py + 202, NotchTheme.TEXT_MUTED, false);
+        }
 
         if (pendingRole == null && accessAllowed()) {
             NotchWidgets.divider(ctx, px + 8, py + 214, W - 16);
@@ -1270,6 +1282,11 @@ public class NotchNpcEditorScreen extends Screen {
                     NotchWidgets.click();
                     bankOn = !bankOn;
                     NotchPacketsClient.sendNpcFactionBank(npcId, bankOn);
+                    return true;
+                }
+                if (pendingRole == null && currentRole == NpcRole.BANKER && over(mx, my, px + 40, py + 191, 220, 16)) {
+                    NotchWidgets.click();
+                    NotchPacketsClient.sendLoanTermsOpen(npcId);
                     return true;
                 }
                 if (pendingRole == null && over(mx, my, px + 40, py + 172, bankShown ? 108 : 220, 16)) {

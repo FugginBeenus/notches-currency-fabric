@@ -98,6 +98,16 @@ public final class NotchPackets {
     public static final ResourceLocation FACTION_BANK_OPEN = NotchCurrency.id("faction_bank_open");
     public static final ResourceLocation FACTION_BANK_ACTION = NotchCurrency.id("faction_bank_action");
     public static final ResourceLocation NPC_FACTION_BANK = NotchCurrency.id("npc_faction_bank");
+    public static final ResourceLocation LOAN_APPLY = NotchCurrency.id("loan_apply");
+    public static final ResourceLocation LOAN_WITHDRAW = NotchCurrency.id("loan_withdraw");
+    public static final ResourceLocation LOAN_DECIDE = NotchCurrency.id("loan_decide");
+    public static final ResourceLocation LOAN_APPS_OPEN = NotchCurrency.id("loan_apps_open");
+    public static final ResourceLocation LOAN_APP_OPEN = NotchCurrency.id("loan_app_open");
+    public static final ResourceLocation LOAN_APPS = NotchCurrency.id("loan_apps");
+    public static final ResourceLocation LOAN_APP_VIEW = NotchCurrency.id("loan_app_view");
+    public static final ResourceLocation LOAN_TERMS_OPEN = NotchCurrency.id("loan_terms_open");
+    public static final ResourceLocation LOAN_TERMS = NotchCurrency.id("loan_terms");
+    public static final ResourceLocation LOAN_TERMS_SET = NotchCurrency.id("loan_terms_set");
     public static final ResourceLocation MAIL_SEND = NotchCurrency.id("mail_send");
     public static final ResourceLocation MAIL_TAKE = NotchCurrency.id("mail_take");
     public static final ResourceLocation NPC_RECRUITER_OPEN = NotchCurrency.id("npc_recruiter_open");

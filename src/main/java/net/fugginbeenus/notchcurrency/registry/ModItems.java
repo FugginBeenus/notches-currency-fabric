@@ -50,6 +50,13 @@ public final class ModItems {
                     net.fugginbeenus.notchcurrency.compat.Reg.itemProps("parcel_halloween"))
     );
 
+    public static final Item LETTER = Registry.register(
+            BuiltInRegistries.ITEM,
+            NotchCurrency.id("letter"),
+            new net.fugginbeenus.notchcurrency.item.LoanLetterItem(
+                    net.fugginbeenus.notchcurrency.compat.Reg.itemProps("letter"))
+    );
+
     public static final Item CRATE_KEY = Registry.register(
             BuiltInRegistries.ITEM,
             NotchCurrency.id("crate_key"),

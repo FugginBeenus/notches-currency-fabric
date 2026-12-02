@@ -66,7 +66,7 @@ public final class BankerTabs {
     }
 
     @Nullable
-    private static NotchNpcEntity banker(ServerPlayer sp) {
+    public static NotchNpcEntity banker(ServerPlayer sp) {
         UUID id = SESSION.get(sp.getUUID());
         Entity e = id == null ? null : sp.serverLevel().getEntity(id);
         if (!(e instanceof NotchNpcEntity banker) || banker.getRole() != NpcRole.BANKER) return null;
@@ -74,7 +74,7 @@ public final class BankerTabs {
     }
 
     @Nullable
-    private static Faction playerFaction(ServerPlayer sp) {
+    public static Faction playerFaction(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         if (server == null || !FactionBank.enabled()) return null;
         FactionState state = FactionState.get(server);
@@ -100,7 +100,7 @@ public final class BankerTabs {
         buf.writeUtf(lender == null ? "" : NpcBank.name(lender));
         Net.sendToClient(sp, NotchPackets.BANK_TABS, buf);
         switch (tab) {
-            case LOANS -> LoanManager.openScreen(sp, lender);
+            case LOANS -> LoanManager.openScreen(sp, lender, net.fugginbeenus.notchcurrency.economy.loan.LoanTerms.of(banker));
             case FACTION -> sendFactionBank(sp);
             default -> openAtm(sp);
         }
@@ -119,6 +119,8 @@ public final class BankerTabs {
         buf.writeVarLong(FactionBank.balance(server, faction));
         buf.writeBoolean(FactionBank.isMember(sp, faction));
         buf.writeBoolean(FactionBank.canWithdraw(sp, faction));
+        buf.writeVarInt(LoanManager.requestsOn() && FactionBank.canWithdraw(sp, faction)
+                ? net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.waitingCount(sp) : -1);
         Net.sendToClient(sp, NotchPackets.FACTION_BANK_OPEN, buf);
     }
 }

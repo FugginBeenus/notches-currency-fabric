@@ -257,6 +257,16 @@ final class ConfigEntries {
                 v -> cfg.loan.debtCeilingMultiplier = v.intValue(),
                 "Interest and fees stop once a debt reaches this many times the borrowing limit.",
                 "Keeps a forgotten loan from growing forever. 0 = no ceiling."));
+        e.add(new BoolEntry(c, "Loan requests", cfg.loan.requests, false,
+                v -> cfg.loan.requests = v,
+                "Players can ask for more coins or more days than a lender gives at once.",
+                "The lender answers by letter: the faction founder, or admins for server loans."));
+        e.add(new NumberEntry(c, "Days to answer a request", cfg.loan.requestDays, 3, 1, 60,
+                v -> cfg.loan.requestDays = v.intValue(),
+                "An application with no answer by then ends, and the player gets a letter."));
+        e.add(new NumberEntry(c, "Days to collect an approved loan", cfg.loan.collectDays, 7, 1, 60,
+                v -> cfg.loan.collectDays = v.intValue(),
+                "An approved loan letter nobody opens by then ends, and the coins go back to the lender."));
 
         c = "Shops";
         e.add(new BoolEntry(c, "Admin shops", cfg.shops.adminShops, true,

@@ -88,6 +88,11 @@ public final class NotchWidgets {
                 x, y, color, shadow);
     }
 
+    public static String fit(Font tr, String s, int maxW) {
+        if (tr.width(s) <= maxW) return s;
+        return tr.plainSubstrByWidth(s, Math.max(0, maxW - tr.width("..."))) + "...";
+    }
+
     public static void dangerButton(GuiGraphics ctx, Font tr, int x, int y, int w, int h, String label, boolean hovered) {
         colorButton(ctx, x, y, w, h, NotchTheme.ACCENT_RED, NotchTheme.RED_HI, NotchTheme.RED_LO, hovered);
         ctx.drawCenteredString(tr, Component.literal(label), x + w / 2, y + (h - 8) / 2, NotchTheme.TEXT_LIGHT);

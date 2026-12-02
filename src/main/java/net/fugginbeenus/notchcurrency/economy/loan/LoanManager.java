@@ -30,12 +30,14 @@ public final class LoanManager {
     private static int interestPercent = 5;
     private static long intervalTicks = 1440L * 60L * 20L;
     private static boolean autoCollect = true;
-    private static long termTicks = 7L * TICKS_PER_DAY;
     private static int termDays = 7;
     private static int lateFeePercent = 10;
     private static int overdueInterestPercent = 20;
     private static int debtCeilingMultiplier = 3;
     private static boolean needsTreasury = false;
+    private static boolean requests = false;
+    private static long requestTicks = 3L * TICKS_PER_DAY;
+    private static long collectTicks = 7L * TICKS_PER_DAY;
 
     private static long tickAccum = 0;
 
@@ -53,11 +55,13 @@ public final class LoanManager {
         intervalTicks = Math.max(1L, (long) l.intervalMinutes) * 60L * 20L;
         autoCollect = l.autoCollect;
         termDays = Math.max(1, l.termDays);
-        termTicks = (long) termDays * TICKS_PER_DAY;
         lateFeePercent = Math.max(0, l.lateFeePercent);
         overdueInterestPercent = Math.max(0, l.overdueInterestPercent);
         debtCeilingMultiplier = Math.max(0, l.debtCeilingMultiplier);
         needsTreasury = l.needsTreasury;
+        requests = l.requests;
+        requestTicks = Math.max(1, l.requestDays) * TICKS_PER_DAY;
+        collectTicks = Math.max(1, l.collectDays) * TICKS_PER_DAY;
     }
 
     public static long debtCeiling() {
@@ -71,15 +75,60 @@ public final class LoanManager {
     public static long getMaxDebt() { return maxDebt; }
     public static int getInterestPercent() { return interestPercent; }
     public static int getTermDays() { return termDays; }
+    public static boolean requestsOn() { return enabled && requests; }
+    public static long requestTicks() { return requestTicks; }
+    public static long collectTicks() { return collectTicks; }
+    public static int ceilingMultiplier() { return debtCeilingMultiplier; }
+    public static long ticksPerDay() { return TICKS_PER_DAY; }
+    public static boolean needsTreasury() {
+        return needsTreasury && net.fugginbeenus.notchcurrency.config.NotchConfigIO.get().treasury.enabled;
+    }
+
+    public static boolean canSetTerms(ServerPlayer sp, net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc) {
+        if (net.fugginbeenus.notchcurrency.compat.Perms.isAdmin(sp, net.fugginbeenus.notchcurrency.compat.Perms.ECO)) return true;
+        Faction bank = NpcBank.of(npc);
+        return bank != null && FactionBank.canWithdraw(sp, bank);
+    }
+
+    public static void sendTerms(ServerPlayer sp, net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(npc.getUUID());
+        buf.writeVarLong(npc.getLoanLimit());
+        buf.writeVarInt(npc.getLoanDays());
+        buf.writeVarInt(npc.getLoanInterest());
+        buf.writeVarLong(maxDebt);
+        buf.writeVarInt(termDays);
+        buf.writeVarInt(interestPercent);
+        buf.writeBoolean(canSetTerms(sp, npc));
+        net.fugginbeenus.notchcurrency.compat.Net.sendToClient(sp, net.fugginbeenus.notchcurrency.net.NotchPackets.LOAN_TERMS, buf);
+    }
+
+    public static void setTerms(ServerPlayer sp, net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc,
+                                long limit, int days, int interest) {
+        if (!canSetTerms(sp, npc)) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal(
+                    "Only admins, or the founder for a faction bank Banker, can set loan terms.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        long l = limit < 0 ? -1 : Math.min(limit, LoanTerms.MAX_LIMIT);
+        int d = days <= 0 ? -1 : Math.min(days, LoanTerms.MAX_DAYS);
+        int i = interest < 0 ? -1 : Math.min(interest, 100);
+        npc.setLoanTerms(l, d, i);
+        net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("Loan terms saved.").withStyle(ChatFormatting.GREEN));
+    }
 
     public static void openScreen(ServerPlayer sp) {
         openScreen(sp, null);
     }
 
     public static void openScreen(ServerPlayer sp, @Nullable Faction lender) {
+        openScreen(sp, lender, LoanTerms.server());
+    }
+
+    public static void openScreen(ServerPlayer sp, @Nullable Faction lender, LoanTerms terms) {
         String id = lender == null ? "" : lender.id();
         sp.openMenu(new SimpleMenuProvider(
-                (containerId, inv, p) -> new LoanScreenHandler(containerId, inv, id),
+                (containerId, inv, p) -> new LoanScreenHandler(containerId, inv, id, terms),
                 Component.literal("Loans")));
     }
 
@@ -98,6 +147,16 @@ public final class LoanManager {
     }
 
     public static void borrow(ServerPlayer player, long amount, @Nullable Faction lender) {
+        borrow(player, amount, lender, LoanTerms.server());
+    }
+
+    public static void startLoan(MinecraftServer server, UUID player, long amount, int days, String lenderId,
+                                 int interest) {
+        LoanState.get(server).borrow(player, amount, worldTime(server) + days * TICKS_PER_DAY, lenderId,
+                interest, LoanTerms.ceilingFor(amount));
+    }
+
+    public static void borrow(ServerPlayer player, long amount, @Nullable Faction lender, LoanTerms terms) {
         MinecraftServer server = player.level().getServer();
         if (server == null) return;
         if (!enabled) {
@@ -107,6 +166,13 @@ public final class LoanManager {
         if (amount <= 0) return;
 
         LoanState state = LoanState.get(server);
+        int app = LoanApplications.stateFor(server, player.getUUID());
+        if (app != LoanScreenHandler.APP_NONE) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal(app == LoanScreenHandler.APP_PENDING
+                    ? "You have a loan application waiting. Take it back first to borrow now."
+                    : "Your approved loan is waiting in a letter. Collect it first.").withStyle(ChatFormatting.RED));
+            return;
+        }
         long debt = state.getDebt(player.getUUID());
         String lenderId = lender == null ? "" : lender.id();
         String owedTo = state.lenderOf(player.getUUID());
@@ -124,9 +190,9 @@ public final class LoanManager {
                     + lender.displayName() + " can borrow from its bank.").withStyle(ChatFormatting.RED));
             return;
         }
-        if (debt + amount > maxDebt) {
+        if (debt + amount > terms.limit()) {
             net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("That exceeds your borrowing limit of ").withStyle(ChatFormatting.RED)
-                    .append(NotchCurrency.coins(maxDebt))
+                    .append(NotchCurrency.coins(terms.limit()))
                     .append(Component.literal(" (you owe ").withStyle(ChatFormatting.RED))
                     .append(NotchCurrency.coins(debt))
                     .append(Component.literal(").").withStyle(ChatFormatting.RED)));
@@ -158,13 +224,14 @@ public final class LoanManager {
         } else {
             CurrencyApi.deposit(player, amount, TransactionReason.FAUCET, "loan borrow");
         }
-        state.borrow(player.getUUID(), amount, worldTime(server) + termTicks, lenderId);
+        state.borrow(player.getUUID(), amount, worldTime(server) + terms.days() * TICKS_PER_DAY, lenderId,
+                terms.interest(), LoanTerms.ceilingFor(terms.limit()));
         net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("Borrowed ").withStyle(ChatFormatting.GREEN)
                 .append(NotchCurrency.coins(amount))
                 .append(Component.literal(lender == null ? "" : " from " + NpcBank.name(lender)).withStyle(ChatFormatting.GREEN))
                 .append(Component.literal(". You owe ").withStyle(ChatFormatting.GREEN))
                 .append(NotchCurrency.coins(debt + amount))
-                .append(Component.literal(", due in " + termDays + " days.").withStyle(ChatFormatting.GRAY)));
+                .append(Component.literal(", due in " + terms.days() + " days.").withStyle(ChatFormatting.GRAY)));
     }
 
     public static void repay(ServerPlayer player, long amount) {
@@ -235,7 +302,7 @@ public final class LoanManager {
 
             boolean overdue = now >= loan.dueTime;
             ServerPlayer online = server.getPlayerList().getPlayer(id);
-            long ceiling = debtCeiling();
+            long ceiling = loan.ceiling == Long.MAX_VALUE ? 0L : loan.ceiling > 0 ? loan.ceiling : debtCeiling();
             if (ceiling > 0 && loan.debt > ceiling) loan.debt = ceiling;
             if (overdue) {
                 if (!loan.lateFeeApplied && lateFeePercent > 0) {
@@ -246,7 +313,7 @@ public final class LoanManager {
                 }
                 loan.debt += loan.debt * overdueInterestPercent / 100;
             } else {
-                loan.debt += loan.debt * interestPercent / 100;
+                loan.debt += loan.debt * (loan.interest >= 0 ? loan.interest : interestPercent) / 100;
             }
             boolean capped = ceiling > 0 && loan.debt >= ceiling;
             if (capped) loan.debt = ceiling;
