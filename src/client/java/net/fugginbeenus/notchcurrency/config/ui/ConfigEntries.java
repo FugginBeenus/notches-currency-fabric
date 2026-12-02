@@ -263,7 +263,7 @@ final class ConfigEntries {
                 "The lender answers by letter: the faction founder, or admins for server loans."));
         e.add(new NumberEntry(c, "Days to answer a request", cfg.loan.requestDays, 3, 1, 60,
                 v -> cfg.loan.requestDays = v.intValue(),
-                "An application with no answer by then ends, and the player gets a letter."));
+                "An application or offer with no answer by then ends, and the player gets a letter."));
         e.add(new NumberEntry(c, "Days to collect an approved loan", cfg.loan.collectDays, 7, 1, 60,
                 v -> cfg.loan.collectDays = v.intValue(),
                 "An approved loan letter nobody opens by then ends, and the coins go back to the lender."));

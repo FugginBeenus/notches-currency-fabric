@@ -170,6 +170,8 @@ public final class LoanManager {
         if (app != LoanScreenHandler.APP_NONE) {
             net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal(app == LoanScreenHandler.APP_PENDING
                     ? "You have a loan application waiting. Take it back first to borrow now."
+                    : app == LoanScreenHandler.APP_OFFERED
+                    ? "A loan offer is waiting in your mail. Answer it first."
                     : "Your approved loan is waiting in a letter. Collect it first.").withStyle(ChatFormatting.RED));
             return;
         }

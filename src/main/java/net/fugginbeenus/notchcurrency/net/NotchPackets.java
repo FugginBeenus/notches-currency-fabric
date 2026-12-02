@@ -100,6 +100,7 @@ public final class NotchPackets {
     public static final ResourceLocation NPC_FACTION_BANK = NotchCurrency.id("npc_faction_bank");
     public static final ResourceLocation LOAN_APPLY = NotchCurrency.id("loan_apply");
     public static final ResourceLocation LOAN_WITHDRAW = NotchCurrency.id("loan_withdraw");
+    public static final ResourceLocation LOAN_OFFER_ANSWER = NotchCurrency.id("loan_offer_answer");
     public static final ResourceLocation LOAN_DECIDE = NotchCurrency.id("loan_decide");
     public static final ResourceLocation LOAN_APPS_OPEN = NotchCurrency.id("loan_apps_open");
     public static final ResourceLocation LOAN_APP_OPEN = NotchCurrency.id("loan_app_open");

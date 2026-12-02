@@ -98,6 +98,8 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
             ctx.drawString(this.font, "Your application is waiting.", x + 12, y + 100, NotchTheme.TEXT_MUTED, false);
         } else if (debt <= 0 && requests() && app() == LoanScreenHandler.APP_APPROVED) {
             ctx.drawString(this.font, "Approved! Check your mail.", x + 12, y + 100, NotchTheme.GREEN_LO, false);
+        } else if (debt <= 0 && requests() && app() == LoanScreenHandler.APP_OFFERED) {
+            ctx.drawString(this.font, "You got an offer in the mail.", x + 12, y + 100, NotchTheme.GREEN_LO, false);
         } else if (debt <= 0) {
             ctx.drawString(this.font, "No active loan.", x + 12, y + 100, NotchTheme.TEXT_MUTED, false);
         } else if (daysLeft <= 0) {
@@ -131,7 +133,8 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
                 NotchWidgets.neutralButton(ctx, this.font, x + REPAY_X, y + ALL_Y, BTN_W, ALL_H, "Ask for more", hov);
             } else {
                 NotchWidgets.disabledButton(ctx, x + REPAY_X, y + ALL_Y, BTN_W, ALL_H);
-                NotchWidgets.centerText(ctx, this.font, app == LoanScreenHandler.APP_APPROVED ? "In the mail" : "Ask for more",
+                boolean mail = app == LoanScreenHandler.APP_APPROVED || app == LoanScreenHandler.APP_OFFERED;
+                NotchWidgets.centerText(ctx, this.font, mail ? "In the mail" : "Ask for more",
                         x + REPAY_X + BTN_W / 2, y + ALL_Y + 3, 0xFF6E6E6E, false);
             }
         } else {

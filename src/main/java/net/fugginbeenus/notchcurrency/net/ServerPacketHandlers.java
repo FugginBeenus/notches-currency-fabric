@@ -460,12 +460,22 @@ public final class ServerPacketHandlers {
             UUID id = buf.readUUID();
             boolean approve = buf.readBoolean();
             String message = buf.readUtf(256);
+            long amount = buf.readVarLong();
+            int days = buf.readVarInt();
+            int interest = buf.readVarInt();
             server.execute(() -> {
-                net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.decide(player, id, approve, message);
+                net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.decide(player, id, approve, message,
+                        amount, days, interest);
                 if (net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.waitingCount(player) > 0) {
                     net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.openList(player);
                 }
             });
+        });
+
+        Net.registerServerReceiver(NotchPackets.LOAN_OFFER_ANSWER, (server, player, buf) -> {
+            UUID id = buf.readUUID();
+            boolean accept = buf.readBoolean();
+            server.execute(() -> net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.answerOffer(player, id, accept));
         });
 
         Net.registerServerReceiver(NotchPackets.LOAN_APPS_OPEN, (server, player, buf) ->

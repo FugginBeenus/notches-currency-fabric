@@ -674,8 +674,10 @@ public final class NotchPacketsClient {
         NetClient.registerClientReceiver(NotchPackets.LOAN_APP_VIEW, (client, buf) -> {
             var view = new net.fugginbeenus.notchcurrency.client.LoanAppScreen.View(buf.readUUID(), buf.readUtf(),
                     buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(),
-                    buf.readBoolean());
-            client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.LoanAppScreen(view)));
+                    buf.readBoolean(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readBoolean());
+            client.execute(() -> Minecraft.getInstance().setScreen(view.canAnswer()
+                    ? new net.fugginbeenus.notchcurrency.client.LoanOfferScreen(view)
+                    : new net.fugginbeenus.notchcurrency.client.LoanAppScreen(view)));
         });
 
         NetClient.registerClientReceiver(NotchPackets.LOAN_TERMS, (client, buf) -> {
@@ -768,12 +770,22 @@ public final class NotchPacketsClient {
         NetClient.sendToServer(NotchPackets.LOAN_WITHDRAW, net.fugginbeenus.notchcurrency.compat.Net.emptyBuf());
     }
 
-    public static void sendLoanDecide(UUID id, boolean approve, String message) {
+    public static void sendLoanDecide(UUID id, boolean approve, String message, long amount, int days, int interest) {
         var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
         buf.writeUUID(id);
         buf.writeBoolean(approve);
         buf.writeUtf(message, 256);
+        buf.writeVarLong(amount);
+        buf.writeVarInt(days);
+        buf.writeVarInt(interest);
         NetClient.sendToServer(NotchPackets.LOAN_DECIDE, buf);
+    }
+
+    public static void sendLoanOfferAnswer(UUID id, boolean accept) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(id);
+        buf.writeBoolean(accept);
+        NetClient.sendToServer(NotchPackets.LOAN_OFFER_ANSWER, buf);
     }
 
     public static void sendLoanAppsOpen() {

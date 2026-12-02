@@ -22,7 +22,7 @@ import java.util.UUID;
 public class LoanLetterItem extends Item {
 
     public static final String APPLICATION = "application", APPROVED = "approved", DECLINED = "declined",
-            EXPIRED = "expired", LAPSED = "lapsed";
+            EXPIRED = "expired", LAPSED = "lapsed", OFFER = "offer";
     private static final String K_KIND = "LetterKind", K_APP = "LetterApp", K_TO = "LetterTo",
             K_TITLE = "LetterTitle", K_COINS = "LetterCoins", K_LINES = "LetterLines";
 
@@ -143,7 +143,7 @@ public class LoanLetterItem extends Item {
         String kind = kind(stack);
         if (!kind.isEmpty()) {
             tooltip.add(Component.literal(APPROVED.equals(kind) ? "Right-click to collect."
-                    : APPLICATION.equals(kind) ? "Right-click to answer." : "Right-click to read.")
+                    : APPLICATION.equals(kind) || OFFER.equals(kind) ? "Right-click to answer." : "Right-click to read.")
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
         //? if >=1.21.11 {

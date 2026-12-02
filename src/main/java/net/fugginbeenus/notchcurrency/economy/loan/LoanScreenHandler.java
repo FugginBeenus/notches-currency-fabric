@@ -22,7 +22,7 @@ public class LoanScreenHandler extends AbstractContainerMenu {
     public static final int P_LENDABLE  = 8;
     public static final int P_REQUESTS  = 9;
     public static final int P_APP       = 10;
-    public static final int APP_NONE = 0, APP_PENDING = 1, APP_APPROVED = 2;
+    public static final int APP_NONE = 0, APP_PENDING = 1, APP_APPROVED = 2, APP_OFFERED = 3;
     private static final int PROP_COUNT = 11;
 
     private final Inventory playerInv;

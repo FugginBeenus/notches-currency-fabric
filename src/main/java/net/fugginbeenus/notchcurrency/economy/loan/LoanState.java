@@ -50,6 +50,9 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
         public boolean held;
         public String outKind = "";
         @Nullable public UUID outTo;
+        public long offerAmount;
+        public int offerDays;
+        public int offerInterest;
 
         public Application(UUID id, UUID applicant, String applicantName, String lender, long amount, int days,
                            int interest, String note, long created, String status) {
@@ -63,6 +66,22 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
             this.note = note == null ? "" : note;
             this.created = created;
             this.status = status;
+        }
+
+        public boolean offered() {
+            return offerAmount > 0;
+        }
+
+        public long payAmount() {
+            return offered() ? offerAmount : amount;
+        }
+
+        public int payDays() {
+            return offered() ? offerDays : days;
+        }
+
+        public int payInterest() {
+            return offered() ? offerInterest : interest;
         }
     }
 
@@ -197,6 +216,11 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
             o.putBoolean("Held", a.held);
             o.putString("OutKind", a.outKind);
             if (a.outTo != null) net.fugginbeenus.notchcurrency.compat.Nbt.putUuid(o, "OutTo", a.outTo);
+            if (a.offered()) {
+                o.putLong("OfferAmount", a.offerAmount);
+                o.putInt("OfferDays", a.offerDays);
+                o.putInt("OfferInterest", a.offerInterest);
+            }
             appList.add(o);
         }
         nbt.put("Apps", appList);
@@ -233,6 +257,11 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
                 a.held = o.getBoolean("Held");
                 a.outKind = o.getString("OutKind");
                 if (o.contains("OutTo")) a.outTo = net.fugginbeenus.notchcurrency.compat.Nbt.getUuid(o, "OutTo");
+                if (o.contains("OfferAmount")) {
+                    a.offerAmount = o.getLong("OfferAmount");
+                    a.offerDays = o.getInt("OfferDays");
+                    a.offerInterest = o.getInt("OfferInterest");
+                }
                 state.apps.put(a.id, a);
             } catch (IllegalArgumentException ignored) {
             }

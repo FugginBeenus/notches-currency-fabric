@@ -39,7 +39,8 @@ import java.util.UUID;
 public final class LoanApplications {
 
     public static final String PENDING = "pending", APPROVED = "approved", DECLINED = "declined",
-            EXPIRED = "expired", LAPSED = "lapsed", COLLECTED = "collected", WITHDRAWN = "withdrawn";
+            EXPIRED = "expired", LAPSED = "lapsed", COLLECTED = "collected", WITHDRAWN = "withdrawn",
+            OFFERED = "offered", REFUSED = "refused";
     private static final long KEEP_TICKS = 30L * 24L * 60L * 60L * 20L;
     private static int sweep;
 
@@ -52,13 +53,14 @@ public final class LoanApplications {
     public static int stateFor(MinecraftServer server, UUID player) {
         Application a = open(LoanState.get(server), player);
         if (a == null) return LoanScreenHandler.APP_NONE;
-        return PENDING.equals(a.status) ? LoanScreenHandler.APP_PENDING : LoanScreenHandler.APP_APPROVED;
+        if (PENDING.equals(a.status)) return LoanScreenHandler.APP_PENDING;
+        return OFFERED.equals(a.status) ? LoanScreenHandler.APP_OFFERED : LoanScreenHandler.APP_APPROVED;
     }
 
     @Nullable
     private static Application open(LoanState state, UUID player) {
         for (Application a : state.apps()) {
-            if (a.applicant.equals(player) && (PENDING.equals(a.status) || APPROVED.equals(a.status))) return a;
+            if (a.applicant.equals(player) && isOpen(a)) return a;
         }
         return null;
     }
@@ -141,7 +143,12 @@ public final class LoanApplications {
         return Perms.isAdmin(sp, Perms.ECO);
     }
 
-    public static void decide(ServerPlayer sp, UUID id, boolean approve, String message) {
+    private static boolean isOpen(Application a) {
+        return PENDING.equals(a.status) || APPROVED.equals(a.status) || OFFERED.equals(a.status);
+    }
+
+    public static void decide(ServerPlayer sp, UUID id, boolean approve, String message, long amount, int days,
+                              int interest) {
         MinecraftServer server = sp.level().getServer();
         if (server == null) return;
         LoanState state = LoanState.get(server);
@@ -159,14 +166,34 @@ public final class LoanApplications {
             tell(sp, "That bank is gone.", ChatFormatting.RED);
             return;
         }
+        boolean offer = approve && (amount != app.amount || days != app.days || interest != app.interest);
+        if (offer && (amount <= 0 || amount > LoanTerms.MAX_LIMIT || days < 1 || days > LoanTerms.MAX_DAYS
+                || interest < 0 || interest > 100)) {
+            tell(sp, "Pick an amount, 1 to " + LoanTerms.MAX_DAYS + " days, and 0 to 100% interest.", ChatFormatting.RED);
+            return;
+        }
+        long pay = offer ? amount : app.amount;
+        if (approve && !hold(server, app, lender, pay)) {
+            tell(sp, capital(LoanManager.lenderName(server, app.lender)) + " does not have "
+                    + pay + " " + CurrencyText.word() + " to lend right now.", ChatFormatting.RED);
+            return;
+        }
         app.reply = clean(message, 120);
         app.decidedBy = sp.getName().getString();
-        if (approve) {
-            if (!hold(server, app, lender)) {
-                tell(sp, capital(LoanManager.lenderName(server, app.lender)) + " does not have "
-                        + app.amount + " " + CurrencyText.word() + " to lend right now.", ChatFormatting.RED);
-                return;
+        if (offer) {
+            app.offerAmount = amount;
+            app.offerDays = days;
+            app.offerInterest = interest;
+            app.status = OFFERED;
+            app.decidedAt = LoanManager.worldTime(server);
+            send(server, app, LoanLetterItem.OFFER, app.applicant);
+            tell(sp, "You sent " + app.applicantName + " an offer. The coins are set aside until they answer.",
+                    ChatFormatting.GREEN);
+            ServerPlayer applicant = server.getPlayerList().getPlayer(app.applicant);
+            if (applicant != null) {
+                tell(applicant, "You got a loan offer! Open the letter in your mail to answer it.", ChatFormatting.GREEN);
             }
+        } else if (approve) {
             app.status = APPROVED;
             app.decidedAt = LoanManager.worldTime(server);
             send(server, app, LoanLetterItem.APPROVED, app.applicant);
@@ -206,6 +233,19 @@ public final class LoanApplications {
             collect(sp, letter, state, app);
             return;
         }
+        if (LoanLetterItem.OFFER.equals(kind)) {
+            if (app == null || (!OFFERED.equals(app.status) && !COLLECTED.equals(app.status) && !REFUSED.equals(app.status))) {
+                tell(sp, "This loan offer has ended.", ChatFormatting.GRAY);
+            } else if (!app.applicant.equals(sp.getUUID())) {
+                tell(sp, "This letter is for " + app.applicantName + ".", ChatFormatting.RED);
+            } else if (!OFFERED.equals(app.status)) {
+                tell(sp, "You already answered this offer.", ChatFormatting.GRAY);
+                letter.shrink(1);
+            } else {
+                sendView(sp, app);
+            }
+            return;
+        }
         for (String line : LoanLetterItem.lines(letter)) Msg.chat(sp, Component.literal(line).withStyle(ChatFormatting.GRAY));
     }
 
@@ -232,19 +272,75 @@ public final class LoanApplications {
             tell(sp, "Pay off your other loan first, then open this letter again.", ChatFormatting.RED);
             return;
         }
-        Faction lender = LoanManager.lender(server, app.lender);
-        TransactionReason reason = lender != null || !app.lender.isEmpty() ? TransactionReason.FACTION
+        payOut(sp, state, app);
+        letter.shrink(1);
+    }
+
+    public static void answerOffer(ServerPlayer sp, UUID id, boolean accept) {
+        MinecraftServer server = sp.level().getServer();
+        if (server == null) return;
+        LoanState state = LoanState.get(server);
+        Application app = state.app(id);
+        if (app == null || !OFFERED.equals(app.status)) {
+            tell(sp, "This loan offer has ended.", ChatFormatting.GRAY);
+            return;
+        }
+        if (!app.applicant.equals(sp.getUUID())) {
+            tell(sp, "This offer is for " + app.applicantName + ".", ChatFormatting.RED);
+            return;
+        }
+        if (accept) {
+            if (state.getDebt(sp.getUUID()) > 0) {
+                tell(sp, "Pay off your other loan first, then answer again.", ChatFormatting.RED);
+                return;
+            }
+            payOut(sp, state, app);
+            tellLenders(server, app, app.applicantName + " took your loan offer.", ChatFormatting.GREEN);
+        } else {
+            release(server, app);
+            app.status = REFUSED;
+            app.decidedAt = LoanManager.worldTime(server);
+            state.markDirtyPublic();
+            tell(sp, "You turned down the offer. The coins went back to "
+                    + LoanManager.lenderName(server, app.lender) + ".", ChatFormatting.YELLOW);
+            tellLenders(server, app, app.applicantName + " turned down your loan offer. The coins went back.",
+                    ChatFormatting.YELLOW);
+        }
+        removeLetters(sp, LoanLetterItem.OFFER, app.id);
+    }
+
+    private static void payOut(ServerPlayer sp, LoanState state, Application app) {
+        MinecraftServer server = sp.level().getServer();
+        TransactionReason reason = !app.lender.isEmpty() ? TransactionReason.FACTION
                 : app.held ? TransactionReason.TREASURY : TransactionReason.FAUCET;
-        CurrencyApi.deposit(sp, app.amount, reason, "loan from " + LoanManager.lenderName(server, app.lender));
-        LoanManager.startLoan(server, sp.getUUID(), app.amount, app.days, app.lender, app.interest);
+        long amount = app.payAmount();
+        int days = app.payDays();
+        CurrencyApi.deposit(sp, amount, reason, "loan from " + LoanManager.lenderName(server, app.lender));
+        LoanManager.startLoan(server, sp.getUUID(), amount, days, app.lender, app.payInterest());
         app.status = COLLECTED;
         app.held = false;
         state.markDirtyPublic();
-        letter.shrink(1);
         sp.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 1.0F);
         Msg.chat(sp, Component.literal("You collected ").withStyle(ChatFormatting.GREEN)
-                .append(NotchCurrency.coins(app.amount))
-                .append(Component.literal(". Your loan is due in " + app.days + " days.").withStyle(ChatFormatting.GREEN)));
+                .append(NotchCurrency.coins(amount))
+                .append(Component.literal(". Your loan is due in " + days + " days.").withStyle(ChatFormatting.GREEN)));
+    }
+
+    private static void removeLetters(ServerPlayer sp, String kind, UUID id) {
+        var inv = sp.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.getItem() instanceof LoanLetterItem && kind.equals(LoanLetterItem.kind(st))
+                    && id.equals(LoanLetterItem.app(st))) {
+                inv.setItem(i, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    private static void tellLenders(MinecraftServer server, Application app, String text, ChatFormatting color) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!p.getUUID().equals(app.applicant) && mayDecide(p, app)) tell(p, text, color);
+        }
     }
 
     public static void openList(ServerPlayer sp) {
@@ -293,6 +389,11 @@ public final class LoanApplications {
         buf.writeUtf(LoanManager.lenderName(server, app.lender));
         buf.writeUtf(app.status);
         buf.writeBoolean(PENDING.equals(app.status) && mayDecide(sp, app));
+        buf.writeVarLong(app.offerAmount);
+        buf.writeVarInt(app.offerDays);
+        buf.writeVarInt(app.offerInterest);
+        buf.writeUtf(app.reply);
+        buf.writeBoolean(OFFERED.equals(app.status) && app.applicant.equals(sp.getUUID()));
         Net.sendToClient(sp, NotchPackets.LOAN_APP_VIEW, buf);
     }
 
@@ -338,7 +439,8 @@ public final class LoanApplications {
                 a.decidedAt = now;
                 send(server, a, LoanLetterItem.EXPIRED, a.applicant);
                 state.markDirtyPublic();
-            } else if (APPROVED.equals(a.status) && now - a.decidedAt > LoanManager.collectTicks()) {
+            } else if ((APPROVED.equals(a.status) && now - a.decidedAt > LoanManager.collectTicks())
+                    || (OFFERED.equals(a.status) && now - a.decidedAt > LoanManager.requestTicks())) {
                 release(server, a);
                 a.status = LAPSED;
                 send(server, a, LoanLetterItem.LAPSED, a.applicant);
@@ -347,21 +449,21 @@ public final class LoanApplications {
             if (a.outTo != null && !a.outKind.isEmpty() && server.getPlayerList().getPlayer(a.outTo) != null) {
                 deliver(server, a);
             }
-            boolean finished = !PENDING.equals(a.status) && !APPROVED.equals(a.status);
+            boolean finished = !isOpen(a);
             if (finished && a.outKind.isEmpty() && now - Math.max(a.created, a.decidedAt) > KEEP_TICKS) drop.add(a.id);
         }
         if (!drop.isEmpty()) state.removeApps(drop);
     }
 
-    private static boolean hold(MinecraftServer server, Application app, @Nullable Faction lender) {
+    private static boolean hold(MinecraftServer server, Application app, @Nullable Faction lender, long amount) {
         if (lender != null) {
-            if (!FactionBank.hold(server, lender, app.amount, "loan for " + app.applicantName)) return false;
+            if (!FactionBank.hold(server, lender, amount, "loan for " + app.applicantName)) return false;
             app.held = true;
             return true;
         }
         if (LoanManager.needsTreasury()) {
-            if (Treasury.balance(server) < app.amount) return false;
-            BalanceStore.add(server, Treasury.ID, -app.amount, TransactionReason.TREASURY, "loan for " + app.applicantName);
+            if (Treasury.balance(server) < amount) return false;
+            BalanceStore.add(server, Treasury.ID, -amount, TransactionReason.TREASURY, "loan for " + app.applicantName);
             app.held = true;
             return true;
         }
@@ -372,9 +474,9 @@ public final class LoanApplications {
     private static void release(MinecraftServer server, Application app) {
         if (!app.held) return;
         if (!app.lender.isEmpty()) {
-            FactionBank.giveBack(server, app.lender, app.amount, "loan not collected");
+            FactionBank.giveBack(server, app.lender, app.payAmount(), "loan not collected");
         } else {
-            BalanceStore.add(server, Treasury.ID, app.amount, TransactionReason.TREASURY, "loan not collected");
+            BalanceStore.add(server, Treasury.ID, app.payAmount(), TransactionReason.TREASURY, "loan not collected");
         }
         app.held = false;
     }
@@ -428,6 +530,16 @@ public final class LoanApplications {
                 lines.add("The loan starts when you open this.");
                 inside = app.amount;
             }
+            case LoanLetterItem.OFFER -> {
+                title = "Loan Offer";
+                lines.add("From " + lender);
+                lines.add("You asked for " + asked);
+                lines.add("Offer: " + app.offerAmount + " " + coins + " for " + app.offerDays + " days");
+                lines.add("Interest: " + app.offerInterest + "% per cycle");
+                if (!app.reply.isEmpty()) lines.add("\"" + app.reply + "\"");
+                lines.add("The loan starts if you accept.");
+                inside = app.offerAmount;
+            }
             case LoanLetterItem.DECLINED -> {
                 title = "Loan Declined";
                 lines.add("From " + lender);
@@ -441,7 +553,7 @@ public final class LoanApplications {
             }
             default -> {
                 title = "Loan Offer Ended";
-                lines.add("The approved loan was not collected in time.");
+                lines.add(app.offered() ? "The offer was not answered in time." : "The approved loan was not collected in time.");
                 lines.add("The coins went back to " + lender + ".");
             }
         }
