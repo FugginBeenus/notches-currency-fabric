@@ -157,17 +157,33 @@ public final class NpcActionRunner {
                     }
                 }
                 case PAY_COINS -> {
-                    if (sp != null && a.amount() > 0) {
+                    if (sp == null || a.amount() <= 0) break;
+                    net.fugginbeenus.notchcurrency.npc.faction.Faction bank = net.fugginbeenus.notchcurrency.economy.NpcBank.of(npc);
+                    if (bank == null) {
                         CurrencyApi.deposit(sp, a.amount(), TransactionReason.FAUCET, "NPC dialogue reward");
+                    } else if (net.fugginbeenus.notchcurrency.economy.NpcBank.take(sp.level().getServer(), bank, a.amount(),
+                            "NPC reward to " + sp.getName().getString())) {
+                        CurrencyApi.deposit(sp, a.amount(), TransactionReason.FACTION, "NPC reward from " + bank.displayName());
+                    } else {
+                        net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("Sorry, "
+                                        + net.fugginbeenus.notchcurrency.economy.NpcBank.name(bank) + " can't cover that right now.")
+                                .withStyle(ChatFormatting.RED));
+                        return Outcome.ABORTED;
                     }
                 }
                 case CHARGE_COINS -> {
                     if (sp == null || a.amount() <= 0) break;
-                    if (!CurrencyApi.withdraw(sp, a.amount(), TransactionReason.SINK, "NPC dialogue fee")) {
+                    net.fugginbeenus.notchcurrency.npc.faction.Faction feeBank = net.fugginbeenus.notchcurrency.economy.NpcBank.of(npc);
+                    if (!CurrencyApi.withdraw(sp, a.amount(), feeBank == null ? TransactionReason.SINK : TransactionReason.FACTION,
+                            feeBank == null ? "NPC dialogue fee" : "NPC fee for " + feeBank.displayName())) {
                         net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("You can't afford that (" + a.amount() + " "
                                         + net.fugginbeenus.notchcurrency.core.CurrencyText.word() + ").")
                                 .withStyle(ChatFormatting.RED));
                         return Outcome.ABORTED;
+                    }
+                    if (feeBank != null) {
+                        net.fugginbeenus.notchcurrency.economy.NpcBank.put(sp.level().getServer(), feeBank, a.amount(),
+                                "NPC fee from " + sp.getName().getString());
                     }
                 }
                 case GIVE_ITEM -> {

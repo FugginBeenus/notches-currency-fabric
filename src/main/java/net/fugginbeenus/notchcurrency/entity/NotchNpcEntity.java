@@ -203,6 +203,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     private boolean attackMonsters = false;
     private boolean fightRivalFactions = false;
     private String factionId = "";
+    private boolean usesFactionBank;
     private int actionSweepVersion = 0;
     private String voiceSound = "";
     private int voicePitch = 100;
@@ -1074,10 +1075,13 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     public void setActionSweepVersion(int version) { this.actionSweepVersion = version; }
 
     public String getFactionId() { return factionId; }
+    public boolean usesFactionBank() { return usesFactionBank; }
+    public void setUsesFactionBank(boolean on) { this.usesFactionBank = on; }
     public void setFactionId(String id) {
         String next = id == null ? "" : id;
         if (!this.factionId.equals(next)) {
             this.factionId = next;
+            this.usesFactionBank = false;
             applyBehaviorGoals();
         }
     }
@@ -1937,6 +1941,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
         nbt.putBoolean("ProtectOwner", protectOwner);
         nbt.putBoolean("AttackMonsters", attackMonsters);
         nbt.putString("Faction", factionId);
+        nbt.putBoolean("FactionBank", usesFactionBank);
         nbt.putInt("ActionSweep", actionSweepVersion);
         nbt.putBoolean("FightRivalFactions", fightRivalFactions);
         nbt.putInt("StatMaxHealth", (int) Math.round(this.getAttributeValue(Attributes.MAX_HEALTH)));
@@ -2067,6 +2072,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
         if (nbt.contains("ProtectOwner")) protectOwner = nbt.getBoolean("ProtectOwner");
         if (nbt.contains("AttackMonsters")) attackMonsters = nbt.getBoolean("AttackMonsters");
         if (nbt.contains("Faction")) factionId = nbt.getString("Faction");
+        usesFactionBank = nbt.getBoolean("FactionBank");
         actionSweepVersion = nbt.getInt("ActionSweep");
         if (nbt.contains("FightRivalFactions")) fightRivalFactions = nbt.getBoolean("FightRivalFactions");
         if (nbt.contains("WatchPlayers")) setWatchPlayers(nbt.getBoolean("WatchPlayers"));

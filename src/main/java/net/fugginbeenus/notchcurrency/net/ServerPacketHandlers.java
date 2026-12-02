@@ -221,7 +221,15 @@ public final class ServerPacketHandlers {
                     int action = buf.readVarInt();
                     long amount = buf.readVarLong();
                     server.execute(() -> {
-                        if (action == 0) net.fugginbeenus.notchcurrency.economy.loan.LoanManager.borrow(player, amount);
+                        String lenderId = player.containerMenu instanceof net.fugginbeenus.notchcurrency.economy.loan.LoanScreenHandler h
+                                ? h.lenderId() : "";
+                        var lender = net.fugginbeenus.notchcurrency.economy.loan.LoanManager.lender(server, lenderId);
+                        if (action == 0 && !lenderId.isEmpty() && lender == null) {
+                            net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("That bank is gone.")
+                                    .withStyle(ChatFormatting.RED));
+                            return;
+                        }
+                        if (action == 0) net.fugginbeenus.notchcurrency.economy.loan.LoanManager.borrow(player, amount, lender);
                         else net.fugginbeenus.notchcurrency.economy.loan.LoanManager.repay(player, amount);
                     });
                 }
@@ -422,6 +430,27 @@ public final class ServerPacketHandlers {
                     net.fugginbeenus.notchcurrency.mail.MailManager.openInbox(player);
                 } else {
                     net.fugginbeenus.notchcurrency.mail.MailManager.openPost(player, aim);
+                }
+            });
+        });
+
+        Net.registerServerReceiver(NotchPackets.BANK_TAB, (server, player, buf) -> {
+            int tab = buf.readVarInt();
+            server.execute(() -> net.fugginbeenus.notchcurrency.economy.npc.BankerTabs.switchTo(player, tab));
+        });
+
+        Net.registerServerReceiver(NotchPackets.FACTION_BANK_ACTION, (server, player, buf) -> {
+            int action = buf.readVarInt();
+            long amount = buf.readVarLong();
+            server.execute(() -> net.fugginbeenus.notchcurrency.economy.npc.BankerTabs.factionAction(player, action, amount));
+        });
+
+        Net.registerServerReceiver(NotchPackets.NPC_FACTION_BANK, (server, player, buf) -> {
+            UUID id = buf.readUUID();
+            boolean on = buf.readBoolean();
+            server.execute(() -> {
+                if (player.serverLevel().getEntity(id) instanceof net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc) {
+                    net.fugginbeenus.notchcurrency.npc.NotchNpcManager.setFactionBank(player, npc, on);
                 }
             });
         });

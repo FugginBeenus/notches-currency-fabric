@@ -52,6 +52,7 @@ public class NotchNpcItem extends Item {
             if (player instanceof ServerPlayer sp && !sp.getUUID().equals(npc.getOwner())
                     && !net.fugginbeenus.notchcurrency.compat.Perms.isAdmin(sp, net.fugginbeenus.notchcurrency.compat.Perms.NPC)) {
                 npc.setOwner(sp.getUUID(), sp.getName().getString());
+                net.fugginbeenus.notchcurrency.economy.NpcBank.keepIfAllowed(sp, npc);
                 npc.setActionSweepVersion(0);
                 net.fugginbeenus.notchcurrency.npc.action.NpcActionSweep.sweep(npc);
             }

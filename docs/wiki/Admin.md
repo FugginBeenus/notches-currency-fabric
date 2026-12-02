@@ -177,7 +177,8 @@ members. Ops are locked in too, but these commands can move anyone, themselves i
 **Faction banks.** Turn on **Faction banks** in the config to give every faction its own bank.
 
 - Join fees go into the bank, instead of disappearing or going to the Treasury.
-- Members see the balance and deposit at the faction's recruiter NPC: open it and press **Bank**.
+- Members see the balance and deposit at the faction's recruiter NPC: open it and press **Bank**. A
+  Banker NPC has the same page on its **Faction** tab.
 - The founder and admins can withdraw there too.
 - Bank money stays out of `/baltop`, wealth tax and savings interest.
 - When a faction is disbanded, its bank pays out to the founder.
@@ -191,6 +192,21 @@ members. Ops are locked in too, but these commands can move anyone, themselves i
 | `/faction bank pay <player> <amount>` | founder, admins | Pay a player from the bank |
 | `/faction admin bank <faction>` | admins | Show any faction's balance |
 | `/faction admin bank <faction> add\|take <amount>` | admins | Add to or take from a bank (no wallet involved) |
+
+**Faction bank NPCs.** An NPC with a faction can pay and take coins through that faction's bank,
+instead of the Treasury. Turn on **Faction bank** next to **Faction...** on the NPC editor's Role tab.
+The switch is off by default, and only admins and the faction's founder can change it. For an NPC
+set to a House, it uses the House bank.
+
+- **Admin shops**: what buyers pay goes into the bank, and what the shop pays for items comes out of
+  it.
+- **Dialogue**: **Pay coins** comes out of the bank and **Charge coins** goes into it.
+- **Banker loans**: the Banker lends from the bank, only to members, and repayments with interest go
+  back into it. A player has one loan at a time, so they pay off one lender before borrowing from
+  another.
+- When the bank is too low, the NPC says so and nothing is paid.
+- The switch turns off when the NPC gets a new faction, or goes to a new owner who could not turn it
+  on (a placed pack, a Transfer, or a loaded preset).
 
 **Faction Board.** A notice board for one faction's jobs. Craft one by putting any banner on top of a
 Bounty Board. Its cloth takes the faction's color.

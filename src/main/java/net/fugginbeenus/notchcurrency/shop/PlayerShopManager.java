@@ -281,13 +281,20 @@ public final class PlayerShopManager {
             return PurchaseResult.INSUFFICIENT_STOCK;
         }
 
+        net.fugginbeenus.notchcurrency.npc.faction.Faction bank = shop.isAdminMode()
+                ? net.fugginbeenus.notchcurrency.economy.NpcBank.ofShop(server, shop) : null;
         if (needsCoins && !CurrencyApi.withdraw(buyer, totalCoinCost,
-                shop.isAdminMode()
+                bank != null ? net.fugginbeenus.notchcurrency.economy.TransactionReason.FACTION
+                        : shop.isAdminMode()
                         ? net.fugginbeenus.notchcurrency.economy.TransactionReason.SINK
                         : net.fugginbeenus.notchcurrency.economy.TransactionReason.SHOP_SALE,
                 "shop purchase")) {
             if (!shop.isAdminMode()) listing.addStock(totalItems);
             return PurchaseResult.INSUFFICIENT_FUNDS;
+        }
+        if (bank != null && needsCoins) {
+            net.fugginbeenus.notchcurrency.economy.NpcBank.put(server, bank, totalCoinCost,
+                    "shop sale to " + buyer.getName().getString());
         }
         if (needsBarter) {
             removeItemsFromInventory(buyer, barterItem, totalBarterCost);
@@ -487,10 +494,17 @@ public final class PlayerShopManager {
         if (!shop.isAdminMode() && !shop.spendBalance(payout)) {
             return PurchaseResult.SHOP_CANNOT_AFFORD;
         }
+        net.fugginbeenus.notchcurrency.npc.faction.Faction bank = shop.isAdminMode()
+                ? net.fugginbeenus.notchcurrency.economy.NpcBank.ofShop(seller.level().getServer(), shop) : null;
+        if (bank != null && !net.fugginbeenus.notchcurrency.economy.NpcBank.take(seller.level().getServer(), bank, payout,
+                "shop bought from " + seller.getName().getString())) {
+            return PurchaseResult.SHOP_CANNOT_AFFORD;
+        }
 
         removeItemsFromInventory(seller, listing.getItemForSale(), totalItems);
         CurrencyApi.deposit(seller, payout,
-                shop.isAdminMode()
+                bank != null ? net.fugginbeenus.notchcurrency.economy.TransactionReason.FACTION
+                        : shop.isAdminMode()
                         ? net.fugginbeenus.notchcurrency.economy.TransactionReason.FAUCET
                         : net.fugginbeenus.notchcurrency.economy.TransactionReason.SHOP_SALE,
                 "sold to shop: " + net.fugginbeenus.notchcurrency.text.TextTags.plain(shop.getShopName()));

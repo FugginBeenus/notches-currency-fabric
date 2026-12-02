@@ -21,11 +21,13 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
         public long debt;
         public long dueTime;         // game time the loan must be repaid by
         public boolean lateFeeApplied;
+        public String lender;
 
-        Loan(long debt, long dueTime, boolean lateFeeApplied) {
+        Loan(long debt, long dueTime, boolean lateFeeApplied, String lender) {
             this.debt = debt;
             this.dueTime = dueTime;
             this.lateFeeApplied = lateFeeApplied;
+            this.lender = lender == null ? "" : lender;
         }
     }
 
@@ -47,10 +49,15 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
         return l == null ? 0L : l.debt;
     }
 
-    public void borrow(UUID player, long amount, long dueTime) {
+    public String lenderOf(UUID player) {
+        Loan l = loans.get(player);
+        return l == null || l.debt <= 0 ? "" : l.lender;
+    }
+
+    public void borrow(UUID player, long amount, long dueTime, String lender) {
         Loan l = loans.get(player);
         if (l == null) {
-            loans.put(player, new Loan(amount, dueTime, false));
+            loans.put(player, new Loan(amount, dueTime, false, lender));
         } else {
             l.debt += amount;
         }
@@ -96,6 +103,7 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
             o.putLong("Debt", e.getValue().debt);
             o.putLong("Due", e.getValue().dueTime);
             o.putBoolean("Late", e.getValue().lateFeeApplied);
+            if (!e.getValue().lender.isEmpty()) o.putString("Lender", e.getValue().lender);
             list.add(o);
         }
         nbt.put("Loans", list);
@@ -110,7 +118,7 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
             try {
                 long debt = o.getLong("Debt");
                 if (debt > 0) state.loans.put(net.fugginbeenus.notchcurrency.compat.Nbt.getUuid(o, "Player"),
-                        new Loan(debt, o.getLong("Due"), o.getBoolean("Late")));
+                        new Loan(debt, o.getLong("Due"), o.getBoolean("Late"), o.getString("Lender")));
             } catch (IllegalArgumentException ignored) {
             }
         }

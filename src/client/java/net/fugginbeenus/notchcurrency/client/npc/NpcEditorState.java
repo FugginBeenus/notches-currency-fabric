@@ -11,5 +11,6 @@ public record NpcEditorState(UUID npcId, int roleOrdinal, String name, String ow
                              int regen, String followName, int movesBits, String farewell,
                              String billboard, String subtitle, String voice, int voicePitch,
                              NpcSounds sounds, int flyCeiling, String permission,
-                             int lockedBits, long allowedRoles) {
+                             int lockedBits, long allowedRoles, boolean bankShown, boolean bankOn,
+                             boolean bankCanSet, String bankName) {
 }

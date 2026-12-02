@@ -113,6 +113,7 @@ public final class NpcPresetManager {
         npc.readFromItem(tag);
         if (actor != null && !net.fugginbeenus.notchcurrency.compat.Perms.isAdmin(actor, net.fugginbeenus.notchcurrency.compat.Perms.NPC)) {
             npc.escapeClickTags();
+            net.fugginbeenus.notchcurrency.economy.NpcBank.keepIfAllowed(actor, npc);
         }
         npc.setOwnerType(ownerType);
         npc.setOwner(owner, ownerName);

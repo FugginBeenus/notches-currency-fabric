@@ -17,18 +17,31 @@ public class LoanScreenHandler extends AbstractContainerMenu {
     public static final int P_INTEREST  = 3;
     public static final int P_TERM      = 4;
     public static final int P_DAYS_LEFT = 5; // negative = overdue
-    private static final int PROP_COUNT = 6;
+    public static final int P_LENDER_HERE = 6;
+    public static final int P_MEMBER    = 7;
+    public static final int P_LENDABLE  = 8;
+    private static final int PROP_COUNT = 9;
 
     private final Inventory playerInv;
     private final Level world;
+    private final String lenderId;
     private final net.fugginbeenus.notchcurrency.core.WideData props = new net.fugginbeenus.notchcurrency.core.WideData(PROP_COUNT);
 
     public LoanScreenHandler(int containerId, Inventory inv) {
+        this(containerId, inv, "");
+    }
+
+    public LoanScreenHandler(int containerId, Inventory inv, String lenderId) {
         super(ModScreenHandlers.LOAN, containerId);
         this.playerInv = inv;
+        this.lenderId = lenderId == null ? "" : lenderId;
         this.world = inv.player.level();
         this.addDataSlots(props.halves());
         refresh();
+    }
+
+    public String lenderId() {
+        return lenderId;
     }
 
     public int prop(int i) {
@@ -44,6 +57,13 @@ public class LoanScreenHandler extends AbstractContainerMenu {
         props.set(P_INTEREST, LoanManager.getInterestPercent());
         props.set(P_TERM, LoanManager.getTermDays());
         props.set(P_DAYS_LEFT, LoanManager.daysLeft(sp.level().getServer(), sp.getUUID()));
+        LoanState loans = LoanState.get(sp.level().getServer());
+        props.set(P_LENDER_HERE, loans.getDebt(sp.getUUID()) <= 0
+                || loans.lenderOf(sp.getUUID()).equals(lenderId) ? 1 : 0);
+        net.fugginbeenus.notchcurrency.npc.faction.Faction lender = LoanManager.lender(sp.level().getServer(), lenderId);
+        props.set(P_MEMBER, lender == null || net.fugginbeenus.notchcurrency.economy.FactionBank.isMember(sp, lender) ? 1 : 0);
+        props.set(P_LENDABLE, lender == null ? -1
+                : clamp(net.fugginbeenus.notchcurrency.economy.FactionBank.balance(sp.level().getServer(), lender)));
     }
 
     private static int clamp(long v) {

@@ -5,13 +5,19 @@ import net.fugginbeenus.notchcurrency.api.CurrencyApi;
 import net.fugginbeenus.notchcurrency.config.NotchConfig;
 import net.fugginbeenus.notchcurrency.core.BalanceStore;
 import net.fugginbeenus.notchcurrency.core.NotchCurrency;
+import net.fugginbeenus.notchcurrency.economy.FactionBank;
+import net.fugginbeenus.notchcurrency.economy.NpcBank;
 import net.fugginbeenus.notchcurrency.economy.TransactionReason;
+import net.fugginbeenus.notchcurrency.npc.faction.Faction;
+import net.fugginbeenus.notchcurrency.npc.faction.FactionState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Map;
 import java.util.UUID;
 
@@ -67,12 +73,31 @@ public final class LoanManager {
     public static int getTermDays() { return termDays; }
 
     public static void openScreen(ServerPlayer sp) {
+        openScreen(sp, null);
+    }
+
+    public static void openScreen(ServerPlayer sp, @Nullable Faction lender) {
+        String id = lender == null ? "" : lender.id();
         sp.openMenu(new SimpleMenuProvider(
-                (containerId, inv, p) -> new LoanScreenHandler(containerId, inv),
+                (containerId, inv, p) -> new LoanScreenHandler(containerId, inv, id),
                 Component.literal("Loans")));
     }
 
+    @Nullable
+    public static Faction lender(MinecraftServer server, String lenderId) {
+        return lenderId == null || lenderId.isEmpty() ? null : FactionState.get(server).get(lenderId);
+    }
+
+    public static String lenderName(MinecraftServer server, String lenderId) {
+        Faction f = lender(server, lenderId);
+        return f == null ? "the server" : NpcBank.name(f);
+    }
+
     public static void borrow(ServerPlayer player, long amount) {
+        borrow(player, amount, null);
+    }
+
+    public static void borrow(ServerPlayer player, long amount, @Nullable Faction lender) {
         MinecraftServer server = player.level().getServer();
         if (server == null) return;
         if (!enabled) {
@@ -83,6 +108,22 @@ public final class LoanManager {
 
         LoanState state = LoanState.get(server);
         long debt = state.getDebt(player.getUUID());
+        String lenderId = lender == null ? "" : lender.id();
+        String owedTo = state.lenderOf(player.getUUID());
+        if (debt > 0 && !owedTo.equals(lenderId)) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("You already owe "
+                    + lenderName(server, owedTo) + ". Pay that loan off first.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (lender != null && !FactionBank.enabled()) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("Faction banks are off on this server.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (lender != null && !FactionBank.isMember(player, lender)) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("Only members of "
+                    + lender.displayName() + " can borrow from its bank.").withStyle(ChatFormatting.RED));
+            return;
+        }
         if (debt + amount > maxDebt) {
             net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("That exceeds your borrowing limit of ").withStyle(ChatFormatting.RED)
                     .append(NotchCurrency.coins(maxDebt))
@@ -92,7 +133,19 @@ public final class LoanManager {
             return;
         }
 
-        if (needsTreasury && net.fugginbeenus.notchcurrency.config.NotchConfigIO.get().treasury.enabled) {
+        if (lender != null) {
+            if (!NpcBank.take(server, lender, amount, "loan to " + player.getName().getString())) {
+                long left = FactionBank.balance(server, lender);
+                String bank = "The " + NpcBank.name(lender).substring(4);
+                net.fugginbeenus.notchcurrency.compat.Msg.chat(player, left > 0
+                        ? Component.literal(bank + " can't lend that much right now. It can lend up to ").withStyle(ChatFormatting.RED)
+                                .append(NotchCurrency.coins(left))
+                                .append(Component.literal(".").withStyle(ChatFormatting.RED))
+                        : Component.literal(bank + " has nothing to lend right now.").withStyle(ChatFormatting.RED));
+                return;
+            }
+            CurrencyApi.deposit(player, amount, TransactionReason.FACTION, "loan from " + lender.displayName());
+        } else if (needsTreasury && net.fugginbeenus.notchcurrency.config.NotchConfigIO.get().treasury.enabled) {
             if (!net.fugginbeenus.notchcurrency.economy.Treasury.pay(player, amount, "loan borrow")) {
                 long left = net.fugginbeenus.notchcurrency.economy.Treasury.balance(server);
                 net.fugginbeenus.notchcurrency.compat.Msg.chat(player, left > 0
@@ -105,9 +158,10 @@ public final class LoanManager {
         } else {
             CurrencyApi.deposit(player, amount, TransactionReason.FAUCET, "loan borrow");
         }
-        state.borrow(player.getUUID(), amount, worldTime(server) + termTicks);
+        state.borrow(player.getUUID(), amount, worldTime(server) + termTicks, lenderId);
         net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("Borrowed ").withStyle(ChatFormatting.GREEN)
                 .append(NotchCurrency.coins(amount))
+                .append(Component.literal(lender == null ? "" : " from " + NpcBank.name(lender)).withStyle(ChatFormatting.GREEN))
                 .append(Component.literal(". You owe ").withStyle(ChatFormatting.GREEN))
                 .append(NotchCurrency.coins(debt + amount))
                 .append(Component.literal(", due in " + termDays + " days.").withStyle(ChatFormatting.GRAY)));
@@ -128,7 +182,13 @@ public final class LoanManager {
             net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("You don't have " + net.fugginbeenus.notchcurrency.core.CurrencyText.word() + " to repay with.").withStyle(ChatFormatting.RED));
             return;
         }
-        CurrencyApi.withdraw(player, pay, TransactionReason.SINK, "loan repay");
+        Faction owedTo = lender(server, state.lenderOf(player.getUUID()));
+        if (owedTo != null) {
+            CurrencyApi.withdraw(player, pay, TransactionReason.FACTION, "loan repay to " + owedTo.displayName());
+            NpcBank.put(server, owedTo, pay, "loan repaid by " + player.getName().getString());
+        } else {
+            CurrencyApi.withdraw(player, pay, TransactionReason.SINK, "loan repay");
+        }
         state.setDebt(player.getUUID(), debt - pay);
         long left = debt - pay;
         net.fugginbeenus.notchcurrency.compat.Msg.chat(player, Component.literal("Repaid ").withStyle(ChatFormatting.GREEN)
@@ -153,15 +213,18 @@ public final class LoanManager {
                 long bal = BalanceStore.get(server, id);
                 long collect = Math.min(bal, loan.debt);
                 if (collect > 0) {
+                    Faction owedTo = lender(server, loan.lender);
+                    TransactionReason reason = owedTo != null ? TransactionReason.FACTION : TransactionReason.SINK;
                     ServerPlayer online = server.getPlayerList().getPlayer(id);
                     if (online != null) {
-                        CurrencyApi.withdraw(online, collect, TransactionReason.SINK, "loan auto-repay");
+                        CurrencyApi.withdraw(online, collect, reason, "loan auto-repay");
                         net.fugginbeenus.notchcurrency.compat.Msg.chat(online, Component.literal("Loan auto-repaid ").withStyle(ChatFormatting.GRAY)
                                 .append(NotchCurrency.coins(collect))
                                 .append(Component.literal(" from your balance.").withStyle(ChatFormatting.GRAY)));
                     } else {
-                        BalanceStore.add(server, id, -collect, TransactionReason.SINK, "loan auto-repay");
+                        BalanceStore.add(server, id, -collect, reason, "loan auto-repay");
                     }
+                    if (owedTo != null) NpcBank.put(server, owedTo, collect, "loan auto-repay");
                     loan.debt -= collect;
                 }
             }

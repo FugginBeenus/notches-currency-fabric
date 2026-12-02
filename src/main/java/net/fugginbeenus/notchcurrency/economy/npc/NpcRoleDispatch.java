@@ -10,7 +10,6 @@ import net.fugginbeenus.notchcurrency.economy.raffle.RaffleManager;
 import net.fugginbeenus.notchcurrency.shop.NpcShopLogic;
 import net.fugginbeenus.notchcurrency.shop.PlayerShop;
 import net.fugginbeenus.notchcurrency.shop.ShopState;
-import net.fugginbeenus.notchcurrency.ui.ATMTestScreenHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +38,7 @@ public final class NpcRoleDispatch {
                     net.fugginbeenus.notchcurrency.shop.NpcShopLogic.openShop(sp, target);
                 }
             }
-            case BANKER -> openAtm(sp);
+            case BANKER -> BankerTabs.open(sp, npc, BankerTabs.ACCOUNT);
             case AUCTIONEER -> openAuction(sp);
             case MAILBOX -> net.fugginbeenus.notchcurrency.mail.MailManager.openInbox(sp);
             case RAFFLE -> RaffleManager.openScreen(sp);
@@ -106,12 +105,6 @@ public final class NpcRoleDispatch {
         String name = (npc != null && npc.hasCustomName() && npc.getCustomName() != null)
                 ? npc.getCustomName().getString() : "NPC";
         net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("<" + name + "> Hello there!").withStyle(ChatFormatting.WHITE));
-    }
-
-    private static void openAtm(ServerPlayer sp) {
-        sp.openMenu(new SimpleMenuProvider(
-                (containerId, inv, p) -> new ATMTestScreenHandler(containerId, inv),
-                Component.translatable("screen.notchcurrency.atm")));
     }
 
     private static void openAuction(ServerPlayer sp) {

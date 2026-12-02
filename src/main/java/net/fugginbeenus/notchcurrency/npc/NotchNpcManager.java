@@ -88,6 +88,11 @@ public final class NotchNpcManager {
         buf.writeUtf(npc.getRequiredPermission());
         buf.writeVarInt(NpcEditLocks.lockedBits(sp));
         buf.writeVarLong(NpcEditLocks.allowedRoles(sp));
+        net.fugginbeenus.notchcurrency.npc.faction.Faction group = bankGroup(sp, npc);
+        buf.writeBoolean(group != null);
+        buf.writeBoolean(npc.usesFactionBank());
+        buf.writeBoolean(group != null && net.fugginbeenus.notchcurrency.economy.FactionBank.canWithdraw(sp, group));
+        buf.writeUtf(group == null ? "" : net.fugginbeenus.notchcurrency.economy.NpcBank.name(group));
         net.fugginbeenus.notchcurrency.net.AdminFlags.send(sp);
         Net.sendToClient(sp, NotchPackets.NPC_EDITOR_OPEN, buf);
     }
@@ -911,6 +916,34 @@ public final class NotchNpcManager {
         PlayerShopManager.returnAllShopContents(sp.level().getServer(), shop, sp);
         state.removeShop(shop.getShopId());
         state.markDirtyAndSave();
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static net.fugginbeenus.notchcurrency.npc.faction.Faction bankGroup(ServerPlayer sp, NotchNpcEntity npc) {
+        if (!net.fugginbeenus.notchcurrency.economy.FactionBank.enabled() || npc.getFactionId().isEmpty()) return null;
+        return net.fugginbeenus.notchcurrency.npc.faction.FactionState.get(sp.level().getServer()).get(npc.getFactionId());
+    }
+
+    public static void setFactionBank(ServerPlayer sp, NotchNpcEntity npc, boolean on) {
+        if (!guard(sp, npc)) return;
+        net.fugginbeenus.notchcurrency.npc.faction.Faction group = bankGroup(sp, npc);
+        if (group == null) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal(
+                    net.fugginbeenus.notchcurrency.economy.FactionBank.enabled()
+                            ? "Give this NPC a faction first." : "Faction banks are off on this server.")
+                    .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!net.fugginbeenus.notchcurrency.economy.FactionBank.canWithdraw(sp, group)) {
+            net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("Only admins and the founder of "
+                    + group.displayName() + " can change this.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        npc.setUsesFactionBank(on);
+        net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal(on
+                ? "This NPC now pays and takes coins through " + net.fugginbeenus.notchcurrency.economy.NpcBank.name(group) + "."
+                : "This NPC no longer uses " + net.fugginbeenus.notchcurrency.economy.NpcBank.name(group) + ".")
+                .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
     }
 
     static boolean guard(ServerPlayer sp, NotchNpcEntity npc) {

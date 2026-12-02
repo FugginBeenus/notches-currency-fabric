@@ -30,6 +30,10 @@ public class NotchNpcEditorScreen extends Screen {
     };
 
     private final UUID npcId;
+    private final boolean bankShown;
+    private final boolean bankCanSet;
+    private final String bankName;
+    private boolean bankOn;
     @org.jetbrains.annotations.Nullable private java.util.List<Component> tooltip = null;
     private final String ownerName;
     private final boolean canEdit;
@@ -82,6 +86,10 @@ public class NotchNpcEditorScreen extends Screen {
         this.tab = Math.max(0, Math.min(5, reopenAtTab));
         reopenAtTab = 0;
         this.npcId = state.npcId();
+        this.bankShown = state.bankShown();
+        this.bankCanSet = state.bankCanSet();
+        this.bankName = state.bankName() == null ? "" : state.bankName();
+        this.bankOn = state.bankOn();
         this.lockedBits = state.lockedBits();
         this.allowedRoles = state.allowedRoles();
         this.currentRole = roleFromOrdinal(state.roleOrdinal());
@@ -751,8 +759,25 @@ public class NotchNpcEditorScreen extends Screen {
             else NotchWidgets.neutralButton(ctx, this.font, rx, ry, ROLE_W, ROLE_H, label, hover);
         }
         NotchWidgets.divider(ctx, px + 8, py + 165, W - 16);
-        NotchWidgets.primaryButton(ctx, this.font, px + 40, py + 172, 220, 16, "Faction...",
-                over(mx, my, px + 40, py + 172, 220, 16));
+        int factionW = bankShown ? 108 : 220;
+        NotchWidgets.primaryButton(ctx, this.font, px + 40, py + 172, factionW, 16, "Faction...",
+                over(mx, my, px + 40, py + 172, factionW, 16));
+        if (bankShown) {
+            String label = "Faction bank: " + (bankOn ? "On" : "Off");
+            boolean hover = over(mx, my, px + 152, py + 172, 108, 16);
+            if (!bankCanSet) lockedButton(ctx, px + 152, py + 172, 108, 16, label);
+            else if (bankOn) NotchWidgets.goldButton(ctx, this.font, px + 152, py + 172, 108, 16, label, hover);
+            else NotchWidgets.neutralButton(ctx, this.font, px + 152, py + 172, 108, 16, label, hover);
+            if (hover) {
+                tooltip = java.util.List.of(
+                        Component.literal("Faction bank").withStyle(ChatFormatting.WHITE),
+                        Component.literal("On: this NPC's coins go in and out of " + bankName + ":").withStyle(ChatFormatting.GRAY),
+                        Component.literal("admin shop sales and buybacks, dialogue Pay and").withStyle(ChatFormatting.GRAY),
+                        Component.literal("Charge coins, and loans from a Banker.").withStyle(ChatFormatting.GRAY),
+                        Component.literal(bankCanSet ? "Only admins and the founder can change this."
+                                : "Locked: only admins and the founder can change this.").withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
         NotchWidgets.centerText(ctx, this.font, "Recruiters sign players up.",
                 px + W / 2, py + 192, NotchTheme.TEXT_MUTED, false);
         NotchWidgets.centerText(ctx, this.font, "Guards use it to tell friend from foe.",
@@ -1241,7 +1266,13 @@ public class NotchNpcEditorScreen extends Screen {
                     NotchPacketsClient.sendNpcSetPermission(npcId, currentPermission);
                     return true;
                 }
-                if (pendingRole == null && over(mx, my, px + 40, py + 172, 220, 16)) {
+                if (pendingRole == null && bankShown && bankCanSet && over(mx, my, px + 152, py + 172, 108, 16)) {
+                    NotchWidgets.click();
+                    bankOn = !bankOn;
+                    NotchPacketsClient.sendNpcFactionBank(npcId, bankOn);
+                    return true;
+                }
+                if (pendingRole == null && over(mx, my, px + 40, py + 172, bankShown ? 108 : 220, 16)) {
                     NotchWidgets.click();
                     NotchPacketsClient.sendFactionPick(npcId,
                             net.fugginbeenus.notchcurrency.npc.faction.RecruiterManager.PICK_LIST, "");

@@ -28,15 +28,19 @@ public class ATMScreen extends AbstractContainerScreen<ATMTestScreenHandler> {
 
     private EditBox withdrawField;
     private Button withdrawButton;
+    private final net.fugginbeenus.notchcurrency.client.BankTabs.State tabs;
+    private final int tabsH;
 
     public ATMScreen(ATMTestScreenHandler handler, Inventory inv, Component title) {
         //? if >=26.1 {
-        /*super(handler, inv, title, 176, 200);
+        /*super(handler, inv, title, 176, 200 + net.fugginbeenus.notchcurrency.client.BankTabs.extra());
         *///?} else {
         super(handler, inv, title);
         this.imageWidth = 176;
-        this.imageHeight = 200;
+        this.imageHeight = 200 + net.fugginbeenus.notchcurrency.client.BankTabs.extra();
         //?}
+        this.tabs = net.fugginbeenus.notchcurrency.client.BankTabs.take();
+        this.tabsH = this.imageHeight - 200;
 
         this.titleLabelX = 9999;
         this.titleLabelY = 9999;
@@ -47,9 +51,10 @@ public class ATMScreen extends AbstractContainerScreen<ATMTestScreenHandler> {
     @Override
     protected void init() {
         super.init();
+        if (tabs != null) this.topPos = (this.height - net.fugginbeenus.notchcurrency.client.BankTabs.TALL) / 2 + tabsH;
 
-        int x = (this.width - this.imageWidth) / 2;
-        int y = (this.height - this.imageHeight) / 2;
+        int x = this.leftPos;
+        int y = this.topPos;
 
         withdrawField = new EditBox(
                 this.font,
@@ -106,11 +111,13 @@ public class ATMScreen extends AbstractContainerScreen<ATMTestScreenHandler> {
     @Override
     protected void renderBg(GuiGraphics ctx, float delta, int mouseX, int mouseY) {
     //?}
-        final int x = (this.width - this.imageWidth) / 2;
-        final int y = (this.height - this.imageHeight) / 2;
+        final int x = this.leftPos;
+        final int y = this.topPos;
         final int cx = x + this.imageWidth / 2;
 
-        NotchWidgets.panel(ctx, x, y, this.imageWidth, this.imageHeight);
+        NotchWidgets.panel(ctx, x, y - tabsH, this.imageWidth, this.imageHeight);
+        if (tabs != null) net.fugginbeenus.notchcurrency.client.BankTabs.draw(ctx, this.font, tabs, x, y - tabsH,
+                this.imageWidth, mouseX, mouseY);
 
         int sx = x + SLOTS_X, sy = y + SLOTS_Y;
         NotchWidgets.roundBox(ctx, sx - 2, sy - 2, 94, 22, NotchTheme.OUTLINE);
@@ -145,7 +152,7 @@ public class ATMScreen extends AbstractContainerScreen<ATMTestScreenHandler> {
         for (int col = 0; col < 9; col++) {
             NotchWidgets.slot(ctx, x + 7 + col * 18, y + 170);
         }
-        NotchWidgets.title(ctx, this.font, "ATM", cx, y + 6, NotchWidgets.Plate.BRASS);
+        NotchWidgets.title(ctx, this.font, tabs != null ? "Bank" : "ATM", cx, y - tabsH + 6, NotchWidgets.Plate.BRASS);
         //? if >=26.1 {
         /*super.extractContents(ctx, mouseX, mouseY, delta);
         *///?}
@@ -176,6 +183,20 @@ public class ATMScreen extends AbstractContainerScreen<ATMTestScreenHandler> {
         }
     }
 
+    //? if >=1.21.11 {
+    /*@Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+        return mouseX < left || mouseY < top - tabsH || mouseX >= left + this.imageWidth
+                || mouseY >= top - tabsH + this.imageHeight;
+    }
+    *///?} else {
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return mouseX < left || mouseY < top - tabsH || mouseX >= left + this.imageWidth
+                || mouseY >= top - tabsH + this.imageHeight;
+    }
+    //?}
+
     @Override
     protected void renderLabels(GuiGraphics ctx, int mouseX, int mouseY) {
         super.renderLabels(ctx, mouseX, mouseY);
@@ -190,6 +211,9 @@ public class ATMScreen extends AbstractContainerScreen<ATMTestScreenHandler> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
     //?}
+        if (tabs != null && button == InputConstants.MOUSE_BUTTON_LEFT
+                && net.fugginbeenus.notchcurrency.client.BankTabs.click(tabs, this.leftPos, this.topPos - tabsH,
+                this.imageWidth, (int) mouseX, (int) mouseY)) return true;
         //? if >=1.21.11 {
         /*boolean handled = super.mouseClicked(event, doubleClick);
         *///?} else {

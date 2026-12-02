@@ -93,6 +93,11 @@ public final class NotchPackets {
     public static final ResourceLocation MAIL_POST_OPEN = NotchCurrency.id("mail_post_open");
     public static final ResourceLocation MAIL_AIM = NotchCurrency.id("mail_aim");
     public static final ResourceLocation MAIL_TRADE = NotchCurrency.id("mail_trade");
+    public static final ResourceLocation BANK_TABS = NotchCurrency.id("bank_tabs");
+    public static final ResourceLocation BANK_TAB = NotchCurrency.id("bank_tab");
+    public static final ResourceLocation FACTION_BANK_OPEN = NotchCurrency.id("faction_bank_open");
+    public static final ResourceLocation FACTION_BANK_ACTION = NotchCurrency.id("faction_bank_action");
+    public static final ResourceLocation NPC_FACTION_BANK = NotchCurrency.id("npc_faction_bank");
     public static final ResourceLocation MAIL_SEND = NotchCurrency.id("mail_send");
     public static final ResourceLocation MAIL_TAKE = NotchCurrency.id("mail_take");
     public static final ResourceLocation NPC_RECRUITER_OPEN = NotchCurrency.id("npc_recruiter_open");

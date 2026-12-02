@@ -78,13 +78,17 @@ public final class NotchPacketsClient {
             String permission = buf.readUtf(128);
             int lockedBits = buf.readVarInt();
             long allowedRoles = buf.readVarLong();
+            boolean bankShown = buf.readBoolean();
+            boolean bankOn = buf.readBoolean();
+            boolean bankCanSet = buf.readBoolean();
+            String bankName = buf.readUtf();
             var state = new net.fugginbeenus.notchcurrency.client.npc.NpcEditorState(
                     npcId, roleOrdinal, name, ownerName, canEdit, model, skinType, skinValue, slim,
                     scale, scaleY, scaleZ, nameOffset,
                     behaviorOrdinal, wanderRadius, dialogueNodes, dialogueFlat, statsBits, dialogueMode,
                     waypoints, patrolSpeedIdx, patrolWaitIdx, poseId, poseAnim, maxHealth, speedPct,
                     regen, followName, movesBits, farewell, billboard, subtitle, voice, voicePitch, sounds, flyCeiling,
-                    permission, lockedBits, allowedRoles);
+                    permission, lockedBits, allowedRoles, bankShown, bankOn, bankCanSet, bankName);
             client.execute(() -> Minecraft.getInstance().setScreen(
                     new net.fugginbeenus.notchcurrency.client.NotchNpcEditorScreen(state)));
         });
@@ -638,6 +642,24 @@ public final class NotchPacketsClient {
             client.execute(() -> net.fugginbeenus.notchcurrency.client.WaystoneFees.set(enabled, fee, dimensionalFee));
         });
 
+        NetClient.registerClientReceiver(NotchPackets.BANK_TABS, (client, buf) -> {
+            int mask = buf.readVarInt();
+            int active = buf.readVarInt();
+            String lender = buf.readUtf();
+            client.execute(() -> net.fugginbeenus.notchcurrency.client.BankTabs.arm(
+                    new net.fugginbeenus.notchcurrency.client.BankTabs.State(mask, active, lender)));
+        });
+
+        NetClient.registerClientReceiver(NotchPackets.FACTION_BANK_OPEN, (client, buf) -> {
+            String name = buf.readUtf();
+            String color = buf.readUtf();
+            long balance = buf.readVarLong();
+            boolean canDeposit = buf.readBoolean();
+            boolean canWithdraw = buf.readBoolean();
+            client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.FactionBankScreen(
+                    name, color, balance, canDeposit, canWithdraw)));
+        });
+
         NetClient.registerClientReceiver(NotchPackets.TEXT_TAGS, (client, buf) -> {
             boolean on = buf.readBoolean();
             client.execute(() -> net.fugginbeenus.notchcurrency.text.TextTags.setSynced(on));
@@ -707,6 +729,26 @@ public final class NotchPacketsClient {
         var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
         buf.writeUUID(new java.util.UUID(0L, 0L));
         NetClient.sendToServer(NotchPackets.MAIL_TAKE, buf);
+    }
+
+    public static void sendBankTab(int tab) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeVarInt(tab);
+        NetClient.sendToServer(NotchPackets.BANK_TAB, buf);
+    }
+
+    public static void sendFactionBankAction(int action, long amount) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeVarInt(action);
+        buf.writeVarLong(amount);
+        NetClient.sendToServer(NotchPackets.FACTION_BANK_ACTION, buf);
+    }
+
+    public static void sendNpcFactionBank(UUID npcId, boolean on) {
+        var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
+        buf.writeUUID(npcId);
+        buf.writeBoolean(on);
+        NetClient.sendToServer(NotchPackets.NPC_FACTION_BANK, buf);
     }
 
     public static void sendMailTab(int tab, UUID aim) {

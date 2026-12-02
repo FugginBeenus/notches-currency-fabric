@@ -156,6 +156,7 @@ public final class NpcTransfer {
         }
         if (npc == null) return 0;
         npc.setOwner(newOwner, newOwnerName);
+        net.fugginbeenus.notchcurrency.economy.NpcBank.keepIfFounder(server, newOwner, npc);
         NpcOwnerIndex.get(server).track(npc.getUUID(), newOwner);
         npc.setActionSweepVersion(0);
         return NpcActionSweep.sweep(npc);
