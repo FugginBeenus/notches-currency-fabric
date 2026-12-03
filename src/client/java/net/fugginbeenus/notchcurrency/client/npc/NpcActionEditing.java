@@ -7,6 +7,53 @@ public final class NpcActionEditing {
 
     private NpcActionEditing() {}
 
+    public static net.minecraft.world.item.ItemStack heldItem() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player == null ? net.minecraft.world.item.ItemStack.EMPTY : mc.player.getMainHandItem();
+    }
+
+    public static boolean useHeld(net.fugginbeenus.notchcurrency.npc.dialogue.DialogueCondition c) {
+        net.minecraft.world.item.ItemStack held = heldItem();
+        if (!net.fugginbeenus.notchcurrency.npc.dialogue.DialogueCondition.fitsAsItem(held)) return false;
+        c.setItem(held);
+        c.setValue(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).toString());
+        return true;
+    }
+
+    public static java.util.List<net.minecraft.network.chat.Component> heldTip(boolean exact) {
+        java.util.List<net.minecraft.network.chat.Component> out = new java.util.ArrayList<>();
+        if (exact) {
+            out.add(net.minecraft.network.chat.Component.literal("Clear").withStyle(net.minecraft.ChatFormatting.WHITE));
+            out.add(net.minecraft.network.chat.Component.literal("Any item with this id counts again.")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            return out;
+        }
+        out.add(net.minecraft.network.chat.Component.literal("Use held item").withStyle(net.minecraft.ChatFormatting.WHITE));
+        net.minecraft.world.item.ItemStack held = heldItem();
+        if (held.isEmpty()) {
+            out.add(net.minecraft.network.chat.Component.literal("Your hand is empty.").withStyle(net.minecraft.ChatFormatting.RED));
+            out.add(net.minecraft.network.chat.Component.literal("Hold the item, then open this again.")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        } else if (!net.fugginbeenus.notchcurrency.npc.dialogue.DialogueCondition.fitsAsItem(held)) {
+            out.add(net.minecraft.network.chat.Component.literal("That item has too much data to save.")
+                    .withStyle(net.minecraft.ChatFormatting.RED));
+        } else {
+            out.add(net.minecraft.network.chat.Component.literal("Saves the item in your hand:")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            out.add(held.getHoverName());
+            out.add(net.minecraft.network.chat.Component.literal("Only that exact item counts.")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        return out;
+    }
+
+    public static void drawExact(net.minecraft.client.gui.GuiGraphics ctx, net.minecraft.client.gui.Font font,
+                                 net.minecraft.world.item.ItemStack stack, int x, int y, int w) {
+        ctx.renderItem(stack, x + 1, y - 1);
+        net.fugginbeenus.notchcurrency.client.ui.NotchWidgets.styledLine(ctx, font, stack.getHoverName(),
+                x + 19, y + 3, w - 22, 0xFFE0E0E0, false);
+    }
+
     public static final DialogueAction.Type[] PALETTE = {
             DialogueAction.Type.SAY_LINE,
             DialogueAction.Type.PAY_COINS,

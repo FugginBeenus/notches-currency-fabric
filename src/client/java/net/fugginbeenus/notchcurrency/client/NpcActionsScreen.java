@@ -42,6 +42,7 @@ public class NpcActionsScreen extends Screen {
     private boolean condMenu = false;
     private EditBox condField;
     private String npcFilter = "";
+    private boolean syncing;
 
     public NpcActionsScreen(UUID npcId, NpcActions actions) {
         super(Component.literal("Reactions"));
@@ -71,7 +72,7 @@ public class NpcActionsScreen extends Screen {
         valueField.setBordered(false);
         valueField.setResponder(s -> {
             DialogueAction a = current();
-            if (a != null && NpcActionEditing.needsValue(a.type())) a.setValue(s);
+            if (!syncing && a != null && NpcActionEditing.needsValue(a.type())) a.setValue(s);
         });
         addRenderableWidget(valueField);
 
@@ -80,7 +81,7 @@ public class NpcActionsScreen extends Screen {
         amountField.setBordered(false);
         amountField.setResponder(s -> {
             DialogueAction a = current();
-            if (a == null || !NpcActionEditing.needsAmount(a.type())) return;
+            if (syncing || a == null || !NpcActionEditing.needsAmount(a.type())) return;
             try {
                 a.setAmount(s.isBlank() ? 0 : Long.parseLong(s.trim()));
             } catch (NumberFormatException ignored) {
@@ -95,7 +96,7 @@ public class NpcActionsScreen extends Screen {
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         soundField.setResponder(t -> {
             DialogueAction a = current();
-            if (a != null && a.type() == DialogueAction.Type.SAY_LINE) a.setSound(t);
+            if (!syncing && a != null && a.type() == DialogueAction.Type.SAY_LINE) a.setSound(t);
         });
         addRenderableWidget(soundField);
 
@@ -114,7 +115,7 @@ public class NpcActionsScreen extends Screen {
         condField.setHint(Component.literal("value").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         condField.setResponder(t -> {
             DialogueAction a = current();
-            if (a == null || !a.hasOnlyIf()) return;
+            if (syncing || a == null || !a.hasOnlyIf()) return;
             a.onlyIf().setValue(t.trim());
             try {
                 a.onlyIf().setAmount(Long.parseLong(t.trim()));
@@ -128,6 +129,15 @@ public class NpcActionsScreen extends Screen {
     }
 
     private void syncFields() {
+        syncing = true;
+        try {
+            syncFieldValues();
+        } finally {
+            syncing = false;
+        }
+    }
+
+    private void syncFieldValues() {
         DialogueAction a = current();
         boolean menu = typeMenuFor >= 0;
         boolean value = !menu && a != null && NpcActionEditing.needsValue(a.type());
@@ -148,11 +158,11 @@ public class NpcActionsScreen extends Screen {
         if (filterField != null) filterField.setVisible(!menu && trigger == NpcTrigger.ON_NPC_NEAR);
         if (condField != null) {
             boolean show = !menu && !condMenu && a != null && a.hasOnlyIf()
-                    && condNeedsValue(a.onlyIf().type());
+                    && condNeedsValue(a.onlyIf().type()) && a.onlyIf().item().isEmpty();
             condField.setVisible(show);
             condField.setValue(show ? condValueOf(a.onlyIf()) : "");
             if (show) {
-                condField.setWidth(condIsQuest(a.onlyIf().type()) ? ED_W - 50 : ED_W - 8);
+                condField.setWidth(ED_W - 50);
                 condField.setHint(Component.literal(condHint(a.onlyIf().type()))
                         .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             }
@@ -491,6 +501,12 @@ public class NpcActionsScreen extends Screen {
                     NotchWidgets.neutralButton(ctx, this.font, px + ED_X + ED_W - 40, py + 240, 40, 14, "Pick",
                             over(mouseX, mouseY, px + ED_X + ED_W - 40, py + 240, 40, 14));
                 }
+                if (cond.type() == net.fugginbeenus.notchcurrency.npc.dialogue.DialogueCondition.Type.HAS_ITEM) {
+                    boolean exact = !cond.item().isEmpty();
+                    NotchWidgets.neutralButton(ctx, this.font, px + ED_X + ED_W - 40, py + 240, 40, 14,
+                            exact ? "Clear" : "Held", over(mouseX, mouseY, px + ED_X + ED_W - 40, py + 240, 40, 14));
+                    if (exact) NpcActionEditing.drawExact(ctx, this.font, cond.item(), px + ED_X, py + 240, ED_W - 44);
+                }
             }
         }
 
@@ -513,6 +529,19 @@ public class NpcActionsScreen extends Screen {
 
     private void drawHints(GuiGraphics ctx, int mouseX, int mouseY) {
         if (typeMenuFor >= 0 || condMenu) return;
+        DialogueAction held = current();
+        if (held != null && held.hasOnlyIf()
+                && held.onlyIf().type() == net.fugginbeenus.notchcurrency.npc.dialogue.DialogueCondition.Type.HAS_ITEM) {
+            boolean exact = !held.onlyIf().item().isEmpty();
+            if (over(mouseX, mouseY, px + ED_X + ED_W - 40, py + 240, 40, 14)) {
+                ctx.renderComponentTooltip(this.font, NpcActionEditing.heldTip(exact), mouseX, mouseY);
+                return;
+            }
+            if (exact && over(mouseX, mouseY, px + ED_X, py + 240, ED_W - 44, 14)) {
+                ctx.renderTooltip(this.font, held.onlyIf().item(), mouseX, mouseY);
+                return;
+            }
+        }
         if (over(mouseX, mouseY, px + ED_X, py + 50, ED_W, 12)) {
             ctx.renderComponentTooltip(this.font, java.util.List.of(
                     Component.literal(trigger.label()).withStyle(net.minecraft.ChatFormatting.WHITE),
@@ -593,6 +622,19 @@ public class NpcActionsScreen extends Screen {
             if (sel != null && over(mx, my, px + ED_X + 44, py + 224, ED_W - 44, 14)) {
                 NotchWidgets.click();
                 condMenu = true;
+                syncFields();
+                return true;
+            }
+            if (sel != null && sel.hasOnlyIf()
+                    && sel.onlyIf().type() == net.fugginbeenus.notchcurrency.npc.dialogue.DialogueCondition.Type.HAS_ITEM
+                    && over(mx, my, px + ED_X + ED_W - 40, py + 240, 40, 14)) {
+                var oc = sel.onlyIf();
+                if (!oc.item().isEmpty()) {
+                    NotchWidgets.click();
+                    oc.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+                } else if (NpcActionEditing.useHeld(oc)) {
+                    NotchWidgets.click();
+                }
                 syncFields();
                 return true;
             }

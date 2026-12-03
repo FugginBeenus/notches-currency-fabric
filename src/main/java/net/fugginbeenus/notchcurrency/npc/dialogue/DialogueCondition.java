@@ -29,9 +29,12 @@ public class DialogueCondition {
         QUEST_NOT_STARTED
     }
 
+    public static final int MAX_ITEM_CHARS = 2048;
+
     private Type type = Type.HAS_COINS;
     private String value = "";
     private long amount = 0;
+    private ItemStack item = ItemStack.EMPTY;
 
     public DialogueCondition() {}
 
@@ -45,7 +48,33 @@ public class DialogueCondition {
     public String value() { return value; }
     public long amount() { return amount; }
 
-    public void setType(Type t) { this.type = t == null ? Type.HAS_COINS : t; }
+    public ItemStack item() { return item; }
+
+    public void setType(Type t) {
+        this.type = t == null ? Type.HAS_COINS : t;
+        if (this.type != Type.HAS_ITEM) this.item = ItemStack.EMPTY;
+    }
+
+    public void setItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            this.item = ItemStack.EMPTY;
+            return;
+        }
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        this.item = one;
+    }
+
+    public static boolean fitsAsItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        try {
+            return net.fugginbeenus.notchcurrency.compat.StackData.writeStack(one).toString().length() <= MAX_ITEM_CHARS;
+        } catch (Exception e) {
+            return false;
+        }
+    }
     public void setValue(String v) { this.value = v == null ? "" : v; }
     public void setAmount(long a) { this.amount = a; }
 
@@ -53,7 +82,7 @@ public class DialogueCondition {
         return switch (type) {
             case NONE -> true;
             case HAS_COINS -> CurrencyApi.getBalance(sp) >= amount;
-            case HAS_ITEM -> countItem(sp) >= amount;
+            case HAS_ITEM -> countItem(sp) >= Math.max(1L, amount);
             case IS_OWNER -> npc.isOwnedBy(sp);
             case IS_OP -> net.fugginbeenus.notchcurrency.compat.Perms.isOperator(sp);
             case IS_FACTION -> matchesFaction(sp, npc);
@@ -77,15 +106,33 @@ public class DialogueCondition {
     }
 
     private long countItem(ServerPlayer sp) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(value) == null
+        Item wanted = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(value) == null
                 ? Reg.id("minecraft", "air") : ResourceLocation.tryParse(value));
-        if (item == net.minecraft.world.item.Items.AIR) return 0;
+        if (item.isEmpty() && wanted == net.minecraft.world.item.Items.AIR) return 0;
         long count = 0;
         for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
             ItemStack st = sp.getInventory().getItem(i);
-            if (st.is(item)) count += st.getCount();
+            if (st.isEmpty()) continue;
+            boolean hit = item.isEmpty() ? st.is(wanted)
+                    : net.fugginbeenus.notchcurrency.compat.StackData.canCombine(item, st);
+            if (hit) count += st.getCount();
         }
         return count;
+    }
+
+    private static ItemStack readItem(CompoundTag tag) {
+        if (tag.toString().length() > MAX_ITEM_CHARS) return ItemStack.EMPTY;
+        //? if >=1.21 {
+        /*if (tag.contains("Count") || tag.contains("tag")) return ItemStack.EMPTY;
+        *///?}
+        try {
+            ItemStack stack = net.fugginbeenus.notchcurrency.compat.StackData.readStack(tag);
+            if (stack.isEmpty()) return ItemStack.EMPTY;
+            stack.setCount(1);
+            return stack;
+        } catch (Exception e) {
+            return ItemStack.EMPTY;
+        }
     }
 
     public CompoundTag toNbt() {
@@ -93,6 +140,12 @@ public class DialogueCondition {
         nbt.putString("Type", type.name());
         nbt.putString("Value", value);
         nbt.putLong("Amount", amount);
+        if (type == Type.HAS_ITEM && !item.isEmpty()) {
+            try {
+                nbt.put("Item", net.fugginbeenus.notchcurrency.compat.StackData.writeStack(item));
+            } catch (Exception ignored) {
+            }
+        }
         return nbt;
     }
 
@@ -105,6 +158,7 @@ public class DialogueCondition {
         }
         c.value = nbt.getString("Value");
         c.amount = nbt.getLong("Amount");
+        if (c.type == Type.HAS_ITEM && nbt.contains("Item")) c.item = readItem(nbt.getCompound("Item"));
         return c;
     }
 }

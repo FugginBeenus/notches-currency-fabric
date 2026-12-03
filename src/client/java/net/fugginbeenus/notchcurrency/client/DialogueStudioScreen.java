@@ -241,9 +241,11 @@ public class DialogueStudioScreen extends Screen {
                 && net.fugginbeenus.notchcurrency.client.npc.NpcActionEditing.condNeedsValue(cd.type());
         boolean caVisible = !nodeMode && c != null && condReal
                 && net.fugginbeenus.notchcurrency.client.npc.NpcActionEditing.condNeedsAmount(cd.type());
-        condValueField.setVisible(cvVisible);
-        if (cvVisible) {
-            condValueField.setWidth(isQuestCondition(cd.type()) ? ED_W - 106 : ED_W - 62);
+        boolean exact = cvVisible && cd.type() == DialogueCondition.Type.HAS_ITEM && !cd.item().isEmpty();
+        condValueField.setVisible(cvVisible && !exact);
+        if (cvVisible && !exact) {
+            condValueField.setWidth(isQuestCondition(cd.type()) || cd.type() == DialogueCondition.Type.HAS_ITEM
+                    ? ED_W - 106 : ED_W - 62);
             condValueField.setValue(cd.value());
         }
         condAmountField.setVisible(caVisible);
@@ -286,6 +288,19 @@ public class DialogueStudioScreen extends Screen {
         *///?} else {
         super.render(ctx, mouseX, mouseY, delta);
         //?}
+        if (choiceIdx >= 0) drawCondTips(ctx, mouseX, mouseY);
+    }
+
+    private void drawCondTips(GuiGraphics ctx, int mx, int my) {
+        DialogueCondition cd = condition(condIdx, false);
+        if (choice() == null || cd == null || cd.type() != DialogueCondition.Type.HAS_ITEM) return;
+        boolean exact = !cd.item().isEmpty();
+        if (over(mx, my, px + ED_X + ED_W - 42, py + 160, 42, 14)) {
+            ctx.renderComponentTooltip(this.font,
+                    net.fugginbeenus.notchcurrency.client.npc.NpcActionEditing.heldTip(exact), mx, my);
+        } else if (exact && over(mx, my, px + ED_X + 58, py + 160, ED_W - 104, 14)) {
+            ctx.renderTooltip(this.font, cd.item(), mx, my);
+        }
     }
 
     private void drawPageList(GuiGraphics ctx, int mx, int my) {
@@ -466,15 +481,25 @@ public class DialogueStudioScreen extends Screen {
         drawSlotTabs(ctx, px + ED_X + 52, py + 144, condIdx, condSlotUsed(0), condSlotUsed(1), mx, my);
         NotchWidgets.neutralButton(ctx, this.font, px + ED_X + 92, py + 144, 126, 14, condName,
                 over(mx, my, px + ED_X + 92, py + 144, 126, 14));
-        if (condValueField.isVisible()) {
+        boolean itemCond = cd != null && cd.type() == DialogueCondition.Type.HAS_ITEM;
+        boolean exact = itemCond && !cd.item().isEmpty();
+        if (condValueField.isVisible() || exact) {
             boolean questCond = isQuestCondition(cd.type());
-            ctx.drawString(this.font, questCond ? "Quest:" : "Item id:", px + ED_X, py + 166,
-                    NotchTheme.TEXT_DARK, false);
+            String label = questCond ? "Quest:" : itemCond ? (exact ? "Item:" : "Item id:") : "Faction:";
+            ctx.drawString(this.font, label, px + ED_X, py + 166, NotchTheme.TEXT_DARK, false);
             NotchWidgets.inset(ctx, px + ED_X + 58, py + 160,
-                    questCond ? ED_W - 104 : ED_W - 60, 14, NotchTheme.DEEP);
+                    questCond || itemCond ? ED_W - 104 : ED_W - 60, 14, NotchTheme.DEEP);
             if (questCond) {
                 NotchWidgets.neutralButton(ctx, this.font, px + ED_X + ED_W - 42, py + 160, 42, 14, "Pick",
                         over(mx, my, px + ED_X + ED_W - 42, py + 160, 42, 14));
+            }
+            if (itemCond) {
+                NotchWidgets.neutralButton(ctx, this.font, px + ED_X + ED_W - 42, py + 160, 42, 14,
+                        exact ? "Clear" : "Held", over(mx, my, px + ED_X + ED_W - 42, py + 160, 42, 14));
+            }
+            if (exact) {
+                net.fugginbeenus.notchcurrency.client.npc.NpcActionEditing.drawExact(ctx, this.font, cd.item(),
+                        px + ED_X + 58, py + 160, ED_W - 104);
             }
         }
         if (condAmountField.isVisible()) {
@@ -795,6 +820,18 @@ public class DialogueStudioScreen extends Screen {
                 actionValueField.setValue(pa.value());
                 return true;
             }
+        }
+        DialogueCondition ic = condition(condIdx, false);
+        if (ic != null && ic.type() == DialogueCondition.Type.HAS_ITEM
+                && over(mx, my, px + ED_X + ED_W - 42, py + 160, 42, 14)) {
+            if (!ic.item().isEmpty()) {
+                NotchWidgets.click();
+                ic.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+            } else if (net.fugginbeenus.notchcurrency.client.npc.NpcActionEditing.useHeld(ic)) {
+                NotchWidgets.click();
+            }
+            refreshFields();
+            return true;
         }
         if (condValueField.isVisible() && over(mx, my, px + ED_X + ED_W - 42, py + 160, 42, 14)) {
             DialogueCondition pc = condition(condIdx, true);
