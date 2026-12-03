@@ -164,6 +164,13 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
         setDirty();
     }
 
+    public void moveLender(String from, String to) {
+        for (Loan l : loans.values()) {
+            if (from.equals(l.lender)) l.lender = to == null ? "" : to;
+        }
+        setDirty();
+    }
+
     public Map<UUID, Loan> snapshot() {
         return new HashMap<>(loans);
     }

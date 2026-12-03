@@ -134,6 +134,7 @@ public class LoanAppScreen extends Screen {
             case "expired" -> "Ended with no answer.";
             case "lapsed" -> offer ? "The offer was never answered." : "Approved, but never collected.";
             case "withdrawn" -> "Taken back by " + view.applicant() + ".";
+            case "closed" -> "Ended because the bank closed.";
             default -> "Already answered.";
         };
     }

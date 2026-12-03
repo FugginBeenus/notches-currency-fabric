@@ -93,9 +93,10 @@ public final class LoanManager {
     public static void sendTerms(ServerPlayer sp, net.fugginbeenus.notchcurrency.entity.NotchNpcEntity npc) {
         var buf = net.fugginbeenus.notchcurrency.compat.Net.buf();
         buf.writeUUID(npc.getUUID());
-        buf.writeVarLong(npc.getLoanLimit());
-        buf.writeVarInt(npc.getLoanDays());
-        buf.writeVarInt(npc.getLoanInterest());
+        boolean live = LoanTerms.live(npc);
+        buf.writeVarLong(live ? npc.getLoanLimit() : -1);
+        buf.writeVarInt(live ? npc.getLoanDays() : -1);
+        buf.writeVarInt(live ? npc.getLoanInterest() : -1);
         buf.writeVarLong(maxDebt);
         buf.writeVarInt(termDays);
         buf.writeVarInt(interestPercent);
@@ -113,7 +114,7 @@ public final class LoanManager {
         long l = limit < 0 ? -1 : Math.min(limit, LoanTerms.MAX_LIMIT);
         int d = days <= 0 ? -1 : Math.min(days, LoanTerms.MAX_DAYS);
         int i = interest < 0 ? -1 : Math.min(interest, 100);
-        npc.setLoanTerms(l, d, i);
+        npc.setLoanTerms(l, d, i, net.fugginbeenus.notchcurrency.compat.Perms.isAdmin(sp, net.fugginbeenus.notchcurrency.compat.Perms.ECO));
         net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("Loan terms saved.").withStyle(ChatFormatting.GREEN));
     }
 

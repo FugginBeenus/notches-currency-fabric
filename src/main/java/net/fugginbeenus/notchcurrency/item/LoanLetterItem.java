@@ -22,7 +22,7 @@ import java.util.UUID;
 public class LoanLetterItem extends Item {
 
     public static final String APPLICATION = "application", APPROVED = "approved", DECLINED = "declined",
-            EXPIRED = "expired", LAPSED = "lapsed", OFFER = "offer";
+            EXPIRED = "expired", LAPSED = "lapsed", OFFER = "offer", CLOSED = "closed";
     private static final String K_KIND = "LetterKind", K_APP = "LetterApp", K_TO = "LetterTo",
             K_TITLE = "LetterTitle", K_COINS = "LetterCoins", K_LINES = "LetterLines";
 

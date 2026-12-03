@@ -207,6 +207,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     private long loanLimit = -1;
     private int loanDays = -1;
     private int loanInterest = -1;
+    private boolean loanTermsByAdmin = false;
     private int actionSweepVersion = 0;
     private String voiceSound = "";
     private int voicePitch = 100;
@@ -1083,10 +1084,12 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     public long getLoanLimit() { return loanLimit; }
     public int getLoanDays() { return loanDays; }
     public int getLoanInterest() { return loanInterest; }
-    public void setLoanTerms(long limit, int days, int interest) {
+    public boolean loanTermsByAdmin() { return loanTermsByAdmin; }
+    public void setLoanTerms(long limit, int days, int interest, boolean byAdmin) {
         this.loanLimit = limit;
         this.loanDays = days;
         this.loanInterest = interest;
+        this.loanTermsByAdmin = byAdmin;
     }
     public void setFactionId(String id) {
         String next = id == null ? "" : id;
@@ -1844,6 +1847,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
         super.addAdditionalSaveData(out);
         CompoundTag nbt = new CompoundTag();
         writeConfig(nbt);
+        nbt.putBoolean("LoanTermsAdmin", loanTermsByAdmin);
         net.fugginbeenus.notchcurrency.compat.Nbt.copyInto(nbt, out);
     }
 
@@ -1851,13 +1855,16 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
     public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput in) {
         super.readAdditionalSaveData(in);
         this.setPersistenceRequired();
-        readConfig(net.fugginbeenus.notchcurrency.compat.Nbt.readAll(in));
+        CompoundTag nbt = net.fugginbeenus.notchcurrency.compat.Nbt.readAll(in);
+        readConfig(nbt);
+        loanTermsByAdmin = nbt.getBoolean("LoanTermsAdmin");
     }
     *///?} else {
     @Override
     public void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
         writeConfig(nbt);
+        nbt.putBoolean("LoanTermsAdmin", loanTermsByAdmin);
     }
 
     @Override
@@ -1865,6 +1872,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
         super.readAdditionalSaveData(nbt);
         this.setPersistenceRequired();
         readConfig(nbt);
+        loanTermsByAdmin = nbt.getBoolean("LoanTermsAdmin");
     }
     //?}
 
@@ -2125,6 +2133,7 @@ public class NotchNpcEntity extends PathfinderMob implements GeoEntity {
 
     public void readFromItem(CompoundTag tag) {
         readConfig(tag);
+        loanTermsByAdmin = false;
         if (!rawName.isEmpty()) {
             this.setCustomName(net.fugginbeenus.notchcurrency.text.TextTags.parse(rawName));
             this.textGen = net.fugginbeenus.notchcurrency.text.TextTags.generation();

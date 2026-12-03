@@ -40,8 +40,10 @@ public final class LoanApplications {
 
     public static final String PENDING = "pending", APPROVED = "approved", DECLINED = "declined",
             EXPIRED = "expired", LAPSED = "lapsed", COLLECTED = "collected", WITHDRAWN = "withdrawn",
-            OFFERED = "offered", REFUSED = "refused";
+            OFFERED = "offered", REFUSED = "refused", CLOSED = "closed";
     private static final long KEEP_TICKS = 30L * 24L * 60L * 60L * 20L;
+    private static final long APPLY_WAIT_MS = 2L * 60L * 1000L;
+    private static final java.util.Map<UUID, Long> LAST_APPLY = new java.util.HashMap<>();
     private static int sweep;
 
     private LoanApplications() {}
@@ -100,6 +102,14 @@ public final class LoanApplications {
             tell(sp, "That fits the normal terms here. Use Borrow instead.", ChatFormatting.YELLOW);
             return false;
         }
+        long wait = waitLeft(sp.getUUID());
+        if (wait > 0) {
+            long secs = (wait + 999L) / 1000L;
+            tell(sp, "You can send a new application in " + secs + (secs == 1 ? " second." : " seconds."),
+                    ChatFormatting.RED);
+            return false;
+        }
+        LAST_APPLY.put(sp.getUUID(), System.currentTimeMillis());
         Application app = new Application(UUID.randomUUID(), sp.getUUID(), sp.getName().getString(),
                 lender == null ? "" : lender.id(), amount, days, terms.interest(), clean(note, 64),
                 LoanManager.worldTime(server), PENDING);
@@ -117,6 +127,29 @@ public final class LoanApplications {
         tell(sp, "Your application went to " + LoanManager.lenderName(server, app.lender)
                 + ". The answer comes by letter.", ChatFormatting.GREEN);
         return true;
+    }
+
+    public static long waitLeft(UUID player) {
+        Long last = LAST_APPLY.get(player);
+        if (last == null) return 0L;
+        long left = APPLY_WAIT_MS - (System.currentTimeMillis() - last);
+        if (left <= 0) LAST_APPLY.remove(player);
+        return Math.max(0L, left);
+    }
+
+    public static void closeLender(MinecraftServer server, String lenderId, String heir) {
+        if (lenderId == null || lenderId.isEmpty()) return;
+        LoanState state = LoanState.get(server);
+        long now = LoanManager.worldTime(server);
+        for (Application a : new ArrayList<>(state.apps())) {
+            if (!lenderId.equals(a.lender) || !isOpen(a)) continue;
+            release(server, a);
+            a.status = CLOSED;
+            a.decidedAt = now;
+            send(server, a, LoanLetterItem.CLOSED, a.applicant);
+        }
+        state.moveLender(lenderId, heir);
+        state.markDirtyPublic();
     }
 
     public static void withdraw(ServerPlayer sp) {
@@ -550,6 +583,12 @@ public final class LoanApplications {
                 title = "Loan Request Ended";
                 lines.add("Nobody answered in time.");
                 lines.add("You asked " + lender + " for " + asked);
+            }
+            case LoanLetterItem.CLOSED -> {
+                title = "Loan Request Ended";
+                lines.add("The bank you asked has closed.");
+                lines.add("You asked for " + asked);
+                lines.add("No loan started, so you owe nothing.");
             }
             default -> {
                 title = "Loan Offer Ended";

@@ -107,6 +107,7 @@ public final class FactionManager {
         for (Faction house : state.housesOf(faction.id())) endHouse(sp.level().getServer(), state, house, faction);
         FactionBoards.dropAllJobs(sp.level().getServer(), factionId);
         net.fugginbeenus.notchcurrency.economy.bounty.BountyManager.takeDownFactionPosts(sp.level().getServer(), factionId);
+        net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.closeLender(sp.level().getServer(), faction.id(), "");
         net.fugginbeenus.notchcurrency.economy.FactionBank.payOutOnDisband(sp.level().getServer(), faction, sp);
         clearFromNpcs(sp.level().getServer(), factionId);
         state.remove(factionId);
@@ -282,6 +283,7 @@ public final class FactionManager {
     private static void endHouse(MinecraftServer server, FactionState state, Faction house, Faction faction) {
         FactionBoards.dropAllJobs(server, house.id());
         net.fugginbeenus.notchcurrency.economy.bounty.BountyManager.takeDownFactionPosts(server, house.id());
+        net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.closeLender(server, house.id(), faction.id());
         net.fugginbeenus.notchcurrency.economy.FactionBank.moveAll(server, house, faction,
                 "House " + house.displayName() + " ended");
         moveNpcs(server, house.id(), faction.id());

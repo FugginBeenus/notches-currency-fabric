@@ -12,9 +12,13 @@ public record LoanTerms(long limit, int days, int interest) {
         return new LoanTerms(LoanManager.getMaxDebt(), LoanManager.getTermDays(), LoanManager.getInterestPercent());
     }
 
+    public static boolean live(NotchNpcEntity npc) {
+        return npc.loanTermsByAdmin() || net.fugginbeenus.notchcurrency.economy.NpcBank.of(npc) != null;
+    }
+
     public static LoanTerms of(@Nullable NotchNpcEntity npc) {
         LoanTerms s = server();
-        if (npc == null) return s;
+        if (npc == null || !live(npc)) return s;
         return new LoanTerms(
                 npc.getLoanLimit() >= 0 ? npc.getLoanLimit() : s.limit,
                 npc.getLoanDays() > 0 ? npc.getLoanDays() : s.days,
