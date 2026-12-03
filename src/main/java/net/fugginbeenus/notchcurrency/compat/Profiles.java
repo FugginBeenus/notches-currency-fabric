@@ -8,6 +8,26 @@ public final class Profiles {
 
     private Profiles() {}
 
+    public record Target(UUID id, String name) {}
+
+    public static java.util.List<Target> targets(
+            com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> ctx, String arg)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        java.util.List<Target> out = new java.util.ArrayList<>();
+        //? if >=1.21.11 {
+        /*for (net.minecraft.server.players.NameAndId p
+                : net.minecraft.commands.arguments.GameProfileArgument.getGameProfiles(ctx, arg)) {
+            out.add(new Target(p.id(), p.name()));
+        }
+        *///?} else {
+        for (com.mojang.authlib.GameProfile p
+                : net.minecraft.commands.arguments.GameProfileArgument.getGameProfiles(ctx, arg)) {
+            out.add(new Target(p.getId(), p.getName()));
+        }
+        //?}
+        return out;
+    }
+
     public static Optional<String> nameOf(MinecraftServer server, UUID id) {
         //? if >=1.21.11 {
         /*return server.services().nameToIdCache().get(id)

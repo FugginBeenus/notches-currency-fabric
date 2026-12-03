@@ -67,11 +67,21 @@ public final class EcoCommands {
                                                         EntityArgument.getPlayer(ctx, "target"),
                                                         LongArgumentType.getLong(ctx, "amount"), Mode.TAKE)))))
                         .then(Commands.literal("set")
-                                .then(Commands.argument("target", EntityArgument.player())
+                                .then(Commands.argument("target",
+                                                net.minecraft.commands.arguments.GameProfileArgument.gameProfile())
+                                        .then(Commands.argument("amount", LongArgumentType.longArg(0))
+                                                .executes(ctx -> setAll(ctx.getSource(),
+                                                        net.fugginbeenus.notchcurrency.compat.Profiles.targets(ctx, "target"),
+                                                        LongArgumentType.getLong(ctx, "amount")))))
+                                .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("amount", LongArgumentType.longArg(0))
                                                 .executes(ctx -> adjust(ctx.getSource(),
-                                                        EntityArgument.getPlayer(ctx, "target"),
+                                                        EntityArgument.getPlayer(ctx, "player"),
                                                         LongArgumentType.getLong(ctx, "amount"), Mode.SET)))))
+                        .then(Commands.literal("reset")
+                                .executes(ctx -> resetWarning(ctx.getSource()))
+                                .then(Commands.literal("confirm")
+                                        .executes(ctx -> reset(ctx.getSource()))))
                         .then(Commands.literal("stats")
                                 .executes(ctx -> stats(ctx.getSource())))
                         .then(Commands.literal("treasury")
@@ -125,6 +135,65 @@ public final class EcoCommands {
     }
 
     private enum Mode { GIVE, TAKE, SET }
+
+    private static int setAll(CommandSourceStack src, List<net.fugginbeenus.notchcurrency.compat.Profiles.Target> targets,
+                              long amount) {
+        MinecraftServer server = src.getServer();
+        int done = 0;
+        for (net.fugginbeenus.notchcurrency.compat.Profiles.Target t : targets) {
+            ServerPlayer online = server.getPlayerList().getPlayer(t.id());
+            if (online != null) {
+                done += adjust(src, online, amount, Mode.SET);
+                continue;
+            }
+            if (!BalanceState.get(server).has(t.id())) {
+                src.sendFailure(Component.literal(t.name() + " has never joined this server."));
+                continue;
+            }
+            long now = BalanceStore.set(server, t.id(), amount, TransactionReason.ADMIN, "set by " + src.getTextName());
+            src.sendSuccess(() -> Component.literal("Set ")
+                    .append(Component.literal(amount + " ").withStyle(ChatFormatting.GOLD))
+                    .append(coinIcon())
+                    .append(Component.literal(" for ").withStyle(ChatFormatting.GREEN))
+                    .append(Component.literal(t.name()).withStyle(ChatFormatting.AQUA))
+                    .append(Component.literal(" (now " + now + ", offline)").withStyle(ChatFormatting.GRAY)), true);
+            done++;
+        }
+        return done;
+    }
+
+    private static int resetWarning(CommandSourceStack src) {
+        src.sendSuccess(() -> Component.literal("This sets every player's balance to 0, offline players too.")
+                .withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.literal("Faction banks, the treasury and loans do not change.")
+                .withStyle(ChatFormatting.GRAY), false);
+        src.sendSuccess(() -> Component.literal("Type /eco reset confirm to do it.").withStyle(ChatFormatting.YELLOW), false);
+        return 1;
+    }
+
+    private static int reset(CommandSourceStack src) {
+        MinecraftServer server = src.getServer();
+        String detail = "reset by " + src.getTextName();
+        int players = 0;
+        long removed = 0L;
+        for (Map.Entry<UUID, Long> e : BalanceState.get(server).snapshot().entrySet()) {
+            long had = e.getValue();
+            if (had == 0L) continue;
+            BalanceStore.set(server, e.getKey(), 0L, TransactionReason.ADMIN, detail);
+            if (had > 0L) removed += had;
+            players++;
+            ServerPlayer online = server.getPlayerList().getPlayer(e.getKey());
+            if (online != null) NotchPackets.sendBalance(online, 0L);
+        }
+        final int fPlayers = players;
+        final long fRemoved = removed;
+        src.sendSuccess(() -> Component.literal("Reset " + fPlayers + (fPlayers == 1 ? " player" : " players") + " to 0. ")
+                .withStyle(ChatFormatting.GREEN)
+                .append(Component.literal(fRemoved + " ").withStyle(ChatFormatting.GOLD))
+                .append(coinIcon())
+                .append(Component.literal(" removed.").withStyle(ChatFormatting.GREEN)), true);
+        return Math.max(1, players);
+    }
 
     private static int adjust(CommandSourceStack src, ServerPlayer target, long amount, Mode mode) {
         String admin = src.getTextName();

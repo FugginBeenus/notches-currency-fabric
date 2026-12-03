@@ -9,7 +9,9 @@ rights without making anyone an op. See [Permissions](#permissions) below.
 | --- | --- |
 | `/eco give <player> <amount>` | Give a player coins (faucet) |
 | `/eco take <player> <amount>` | Remove coins from a player (sink) |
-| `/eco set <player> <amount>` | Set a player's balance |
+| `/eco set <player> <amount>` | Set a player's balance. Works for offline players who joined before |
+| `/eco reset` | Shows what a reset does. Changes nothing |
+| `/eco reset confirm` | Sets every player's balance to 0, offline players too. Faction banks, the treasury and loans do not change |
 | `/eco stats` | Supply, account count, created/destroyed totals, inflation warning |
 | `/eco treasury` | Show how much the treasury holds |
 | `/eco treasury pay <player> <amount>` | Pay a player out of the treasury |

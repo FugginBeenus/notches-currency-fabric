@@ -75,6 +75,10 @@ public final class BalanceStore {
         return mutate(server, id, st -> st.set(id, value), TransactionReason.UNSPECIFIED, null);
     }
 
+    public static long set(MinecraftServer server, UUID id, long value, TransactionReason reason, String detail) {
+        return mutate(server, id, st -> st.set(id, value), reason, detail);
+    }
+
     public static long add(MinecraftServer server, UUID id, long delta) {
         return add(server, id, delta, TransactionReason.UNSPECIFIED, null);
     }
