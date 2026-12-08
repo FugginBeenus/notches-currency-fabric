@@ -316,6 +316,9 @@ have. See [Shops](04.-Shops#admin-shops) for what an admin shop does.
 | `/cache spawn <radius>` / `spawn_at <x y z>` | Spawn a golden cache |
 | `/cache announce <true\|false>` | Toggle cache announcements |
 
+Mob coin drops are set in `config/notchcurrency/coin_drops.json`. Run `/reload` after you change
+it. See [World Events](07.-World-Events#mob-coin-drops).
+
 ### Feature Admin
 
 - **Raffle:** `/raffle draw`, `/raffle reset`, `/raffle setprize` (op).

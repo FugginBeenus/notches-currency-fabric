@@ -29,7 +29,7 @@ import net.fugginbeenus.notchcurrency.config.NotchConfigIO;
 import net.fugginbeenus.notchcurrency.crate.CrateDropManager;
 import net.fugginbeenus.notchcurrency.crate.DailyCrateManager;
 import net.fugginbeenus.notchcurrency.crate.GoldenCacheManager;
-import net.fugginbeenus.notchcurrency.loot.BossCurrencyInject;
+import net.fugginbeenus.notchcurrency.loot.CoinDrops;
 import net.fugginbeenus.notchcurrency.net.NotchPackets;
 import net.fugginbeenus.notchcurrency.net.ServerPacketHandlers;
 import net.fugginbeenus.notchcurrency.registry.ModBlocks;
@@ -90,7 +90,7 @@ public class NotchCurrency implements ModInitializer {
         GoldenCacheManager.init();
         DailyCrateManager.init();
         net.fugginbeenus.notchcurrency.economy.crate.CrateManager.init();
-        BossCurrencyInject.init();
+        CoinDrops.init();
         WealthTax.init();
         net.fugginbeenus.notchcurrency.economy.SavingsInterest.init();
         ShopRent.init();

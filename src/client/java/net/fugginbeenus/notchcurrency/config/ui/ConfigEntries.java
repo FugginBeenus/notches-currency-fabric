@@ -35,6 +35,12 @@ final class ConfigEntries {
         e.add(new NumberEntry(c, "Auction sale tax - max", cfg.auctionSaleTaxMax, 0, 0, 10_000_000,
                 v -> cfg.auctionSaleTaxMax = v.intValue(),
                 "Cap on the sale tax per sale. 0 = uncapped."));
+        e.add(new BoolEntry(c, "Mob coin drops", cfg.mobCoinDrops, true,
+                v -> cfg.mobCoinDrops = v,
+                "Some mobs drop coins when they die, like the Wither and the Evoker.",
+                "Set the mobs, chances and amounts in the file",
+                "config/notchcurrency/coin_drops.json.",
+                "A money FAUCET. A change applies after /reload or a world restart."));
 
         c = "Currency";
         e.add(new StringEntry(c, "Coin name", cfg.currency.itemName, "", 64,

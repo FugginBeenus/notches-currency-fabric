@@ -253,4 +253,5 @@ public final class NotchConfig {
     public int auctionListingFeeMax = 0;
     public int auctionSaleTaxPercent = 0;
     public int auctionSaleTaxMax = 0;
+    public boolean mobCoinDrops = true;
 }
