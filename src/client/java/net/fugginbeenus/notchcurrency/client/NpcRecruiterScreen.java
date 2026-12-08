@@ -308,8 +308,8 @@ public class NpcRecruiterScreen extends Screen {
 
         if (mode == Mode.HOUSE_NEW) {
             ctx.drawString(this.font, "Colour:", px + PAD, rowColor() + 4, NotchTheme.TEXT_DARK, false);
-            ctx.drawString(this.font, Component.literal("Same as " + factionName).withStyle(factionColor),
-                    px + 76, rowColor() + 4, 0xFFFFFFFF, true);
+            ctx.drawString(this.font, Component.literal(NotchWidgets.fit(this.font, "Same as " + factionName, PAD + BTN_W - 76))
+                    .withStyle(factionColor), px + 76, rowColor() + 4, 0xFFFFFFFF, true);
         } else {
             ctx.drawString(this.font, "Colour:", px + PAD, rowColor() + 4, NotchTheme.TEXT_DARK, false);
             NotchWidgets.neutralButton(ctx, this.font, px + 76, rowColor(), 100, 15,
@@ -329,13 +329,17 @@ public class NpcRecruiterScreen extends Screen {
         NotchWidgets.centerText(ctx, this.font, hint, px + W / 2, rowConfirm() + 22, NotchTheme.TEXT_MUTED, false);
     }
 
+    private String feeLabel() {
+        if (fee == 0) return "free";
+        String full = fee + " " + NotchWidgets.coinName();
+        return this.font.width(full) <= 88 ? full : NotchWidgets.fit(this.font, String.valueOf(fee), 88);
+    }
+
     private void renderFeeAndOpen(GuiGraphics ctx, int mx, int my) {
         ctx.drawString(this.font, "Join fee:", px + PAD, rowFee() + 4, NotchTheme.TEXT_DARK, false);
         NotchWidgets.neutralButton(ctx, this.font, px + 76, rowFee(), 18, 15, "-",
                 over(mx, my, px + 76, rowFee(), 18, 15));
-        NotchWidgets.centerText(ctx, this.font,
-                fee == 0 ? "free" : fee + " " + NotchWidgets.coinName(),
-                px + 140, rowFee() + 4, NotchTheme.TEXT_DARK, false);
+        NotchWidgets.centerText(ctx, this.font, feeLabel(), px + 140, rowFee() + 4, NotchTheme.TEXT_DARK, false);
         NotchWidgets.neutralButton(ctx, this.font, px + 186, rowFee(), 18, 15, "+",
                 over(mx, my, px + 186, rowFee(), 18, 15));
 

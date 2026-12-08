@@ -690,7 +690,7 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
 
     private void drawBidPopup(GuiGraphics ctx, int mouseX, int mouseY) {
         net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
-        net.fugginbeenus.notchcurrency.compat.Render.translateGui(ctx, 0.0F, 0.0F);
+        net.fugginbeenus.notchcurrency.compat.Render.liftGui(ctx, 500.0F);
         ctx.fill(0, 0, this.width, this.height, 0x88000000);
         int px = this.leftPos + BID_X, py = this.topPos + BID_Y;
         NotchWidgets.panel(ctx, px, py, BID_W, BID_H);
@@ -819,14 +819,14 @@ public class AuctionHouseScreen extends AbstractContainerScreen<AuctionHouseScre
 
         var matrices = ctx.pose();
         net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
-        net.fugginbeenus.notchcurrency.compat.Render.translateGui(ctx, 0.0F, 0.0F);
+        net.fugginbeenus.notchcurrency.compat.Render.liftGui(ctx, 600.0F);
         ctx.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         net.fugginbeenus.notchcurrency.compat.Render.popGui(ctx);
     }
 
     private void drawUserPopup(GuiGraphics ctx, int mouseX, int mouseY) {
         net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
-        net.fugginbeenus.notchcurrency.compat.Render.translateGui(ctx, 0.0F, 0.0F);
+        net.fugginbeenus.notchcurrency.compat.Render.liftGui(ctx, 500.0F);
 
         ctx.fill(this.leftPos + 1, this.topPos + 1, this.leftPos + W - 1, this.topPos + H - 1, POPUP_DIM_COLOR);
 

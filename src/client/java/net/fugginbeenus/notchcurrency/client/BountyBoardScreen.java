@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class BountyBoardScreen extends AbstractContainerScreen<BountyBoardScreenHandler> {
+public class BountyBoardScreen extends AbstractContainerScreen<BountyBoardScreenHandler> implements net.fugginbeenus.notchcurrency.compat.GuiScale.Tall {
 
     protected static final int W = 240, H = 290;
     protected static final int CORK_X = 5, CORK_W = 230, TOP_Y = 5, TOP_H = 146, LOW_Y = 157, LOW_H = 128;
@@ -601,4 +601,9 @@ public class BountyBoardScreen extends AbstractContainerScreen<BountyBoardScreen
     protected void renderBlurredBackground(float delta) {
     }
     *///?}
+
+    @Override
+    public int guiHeight() {
+        return H + 12;
+    }
 }

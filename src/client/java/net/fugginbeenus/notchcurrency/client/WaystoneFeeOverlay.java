@@ -76,6 +76,7 @@ public final class WaystoneFeeOverlay {
         int y = Math.max(2, Math.min(mouseY - 12, screen.height - boxH - 2));
 
         net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
+        net.fugginbeenus.notchcurrency.compat.Render.liftGui(ctx, 400.0F);
         ctx.fill(x - 1, y - 1, x + boxW + 1, y + boxH + 1, 0xFF000000);
         ctx.fill(x, y, x + boxW, y + boxH, 0xF01B1B22);
         ctx.drawString(tr, label, x + pad, y + pad, 0xFFB8B8B8, true);

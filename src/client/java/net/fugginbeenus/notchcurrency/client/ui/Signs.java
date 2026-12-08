@@ -90,12 +90,15 @@ public final class Signs implements SimpleSynchronousResourceReloadListener {
         return s != null ? s.name() : id;
     }
 
+    private static final int MAX_LABEL_W = 220;
+
     public static void draw(GuiGraphics ctx, Font font, String id, String fallback, String label, int cx, int top) {
         draw(ctx, font, id, fallback, net.minecraft.network.chat.Component.literal(label), cx, top);
     }
 
     public static void draw(GuiGraphics ctx, Font font, String id, String fallback,
                             net.minecraft.network.chat.Component label, int cx, int top) {
+        label = NotchWidgets.fit(font, label, MAX_LABEL_W);
         Sign s = find(id, fallback);
         if (s == null) {
             NotchWidgets.plate(ctx, font, NotchWidgets.Plate.PLAIN, label.getString(), cx, top);

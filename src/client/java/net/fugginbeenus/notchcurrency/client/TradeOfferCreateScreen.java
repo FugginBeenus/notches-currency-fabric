@@ -85,7 +85,7 @@ public class TradeOfferCreateScreen extends AbstractContainerScreen<TradeOfferCr
                     y + TradeOfferCreateScreenHandler.GIVE_Y + (i / 3) * 18 - 1);
         }
         NotchWidgets.coinInput(ctx, x + GIVE_MONEY_X, y + MONEY_Y, MONEY_W);
-        NotchWidgets.centerText(ctx, this.font, NotchWidgets.coinName() + " attached", x + 55, y + 112, NotchTheme.TEXT_MUTED, false);
+        NotchWidgets.centerText(ctx, this.font, moneyLabel("attached"), x + 55, y + 112, NotchTheme.TEXT_MUTED, false);
         NotchWidgets.arrowRight(ctx, x + 106, y + 56, NotchTheme.TEXT_MUTED);
         NotchWidgets.inset(ctx, x + 124, y + 22, 94, 104, NotchTheme.PANEL_MID);
         header(ctx, "You get", x + 171, y + 26);
@@ -94,7 +94,7 @@ public class TradeOfferCreateScreen extends AbstractContainerScreen<TradeOfferCr
                     y + TradeOfferCreateScreenHandler.WANT_Y + (i / 3) * 18 - 1);
         }
         NotchWidgets.coinInput(ctx, x + WANT_MONEY_X, y + MONEY_Y, MONEY_W);
-        NotchWidgets.centerText(ctx, this.font, NotchWidgets.coinName() + " wanted", x + 171, y + 112, NotchTheme.TEXT_MUTED, false);
+        NotchWidgets.centerText(ctx, this.font, moneyLabel("wanted"), x + 171, y + 112, NotchTheme.TEXT_MUTED, false);
         ctx.drawString(this.font, "To", x + 10, y + 136, NotchTheme.TEXT_DARK, false);
         NotchWidgets.inset(ctx, x + 26, y + 132, W - 34, 14, NotchTheme.DEEP);
         NotchWidgets.primaryButton(ctx, this.font, x + 8, y + 150, W - 16, 16, "Create Offer",
@@ -116,6 +116,11 @@ public class TradeOfferCreateScreen extends AbstractContainerScreen<TradeOfferCr
         /*
         super.extractContents(ctx, mouseX, mouseY, delta);
         *///?}
+    }
+
+    private String moneyLabel(String what) {
+        String full = NotchWidgets.coinName() + " " + what;
+        return this.font.width(full) <= 90 ? full : Character.toUpperCase(what.charAt(0)) + what.substring(1);
     }
 
     private static void header(GuiGraphics ctx, String label, int cx, int y) {

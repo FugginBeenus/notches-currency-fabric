@@ -175,8 +175,10 @@ public class MailPostScreen extends AbstractContainerScreen<MailPostScreenHandle
         long balance = NotchHud.getBalance();
         if (coins == null || balance == hintedBalance) return;
         hintedBalance = balance;
-        coins.setHint(Component.literal(NotchWidgets.coinName() + " to send (you have "
-                + NotchWidgets.compactCount(balance) + ")").withStyle(ChatFormatting.DARK_GRAY));
+        String have = "(you have " + NotchWidgets.compactCount(balance) + ")";
+        String hint = NotchWidgets.coinName() + " to send " + have;
+        if (this.font.width(hint) > coins.getWidth()) hint = NotchWidgets.fit(this.font, "Amount " + have, coins.getWidth());
+        coins.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private void drawParcelSide(GuiGraphics ctx, int x, int y, int mouseX, int mouseY) {

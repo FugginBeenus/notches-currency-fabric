@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 public class AuctionListingScreenHandler extends AbstractContainerMenu {
 
     public static final int INPUT_X = 80, INPUT_Y = 24;
-    public static final int INV_X = 8, INV_Y = 140, HOTBAR_Y = 198;
+    public static final int INV_X = 8, INV_Y = 152, HOTBAR_Y = 210;
     private final SimpleContainer input = new SimpleContainer(1);
     private final Inventory playerInv;
     public static final int P_FEE_FLAT = 0, P_FEE_PERCENT = 1, P_FEE_MAX = 2;

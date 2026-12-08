@@ -416,7 +416,9 @@ public class DialogueStudioScreen extends Screen {
             choiceIdx = -1;
             return;
         }
-        ctx.drawString(this.font, "Editing a choice on '" + selectedId + "'", px + ED_X, py + 30, NotchTheme.TEXT_DARK, false);
+        String head = "Editing a choice on '";
+        ctx.drawString(this.font, head + NotchWidgets.fit(this.font, selectedId, 188 - this.font.width(head + "'")) + "'",
+                px + ED_X, py + 30, NotchTheme.TEXT_DARK, false);
         NotchWidgets.primaryButton(ctx, this.font, px + ED_X + 192, py + 26, 64, 13, "< Back",
                 over(mx, my, px + ED_X + 192, py + 26, 64, 13));
 

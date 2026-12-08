@@ -67,7 +67,7 @@ public class FactionBankScreen extends Screen {
         NotchWidgets.title(ctx, this.font, tabs != null ? "Bank" : "Faction Bank", px + W / 2, py - tabsH + 8, NotchWidgets.Plate.BRASS);
         if (tabs != null) BankTabs.draw(ctx, this.font, tabs, px, py - tabsH, W, mouseX, mouseY);
 
-        ctx.drawCenteredString(this.font, Component.literal(name).withStyle(color), px + W / 2, py + 18, 0xFFFFFFFF);
+        ctx.drawCenteredString(this.font, Component.literal(NotchWidgets.fit(this.font, name, W - 16)).withStyle(color), px + W / 2, py + 18, 0xFFFFFFFF);
         NotchWidgets.centerText(ctx, this.font, "In the bank", px + W / 2, py + 34, NotchTheme.TEXT_MUTED, false);
         int cw = NotchWidgets.coinFieldWidth(this.font, balance);
         NotchWidgets.coinField(ctx, this.font, NotchWidgets.coinStack(), px + W / 2 - cw / 2, py + 44, balance,

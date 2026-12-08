@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ShopListingEditScreen extends AbstractContainerScreen<ShopListingEditScreenHandler> {
+public class ShopListingEditScreen extends AbstractContainerScreen<ShopListingEditScreenHandler> implements net.fugginbeenus.notchcurrency.compat.GuiScale.Tall {
 
     private static final int W = 210, H = 296;
 
@@ -130,7 +130,7 @@ public class ShopListingEditScreen extends AbstractContainerScreen<ShopListingEd
                     x + 34, y + 35, NotchTheme.TEXT_MUTED, false);
         } else {
             ctx.drawString(this.font, "Each sale gives " + sale.getCount(), x + 34, y + 25, NotchTheme.TEXT_DARK, false);
-            ctx.drawString(this.font, "(sample returns on close)", x + 34, y + 35, NotchTheme.TEXT_MUTED, false);
+            ctx.drawString(this.font, "(returns on close)", x + 34, y + 35, NotchTheme.TEXT_MUTED, false);
         }
         ctx.drawString(this.font, "Price", x + 12, y + 53, NotchTheme.TEXT_DARK, false);
         NotchWidgets.coinInput(ctx, x + 44, y + 48, 62);
@@ -146,7 +146,7 @@ public class ShopListingEditScreen extends AbstractContainerScreen<ShopListingEd
             ctx.drawString(this.font, "(optional)", x + 34, y + 83, NotchTheme.TEXT_MUTED, false);
         } else {
             ctx.drawString(this.font, "Costs " + barter.getCount() + "× this", x + 34, y + 73, NotchTheme.TEXT_DARK, false);
-            ctx.drawString(this.font, "(sample returns on close)", x + 34, y + 83, NotchTheme.TEXT_MUTED, false);
+            ctx.drawString(this.font, "(returns on close)", x + 34, y + 83, NotchTheme.TEXT_MUTED, false);
         }
         if (editing && !menu.currentBarterDesc().isEmpty()) {
             NotchWidgets.dangerButton(ctx, this.font, x + 150, y + 73, 48, 14, "Clear",
@@ -354,4 +354,9 @@ public class ShopListingEditScreen extends AbstractContainerScreen<ShopListingEd
     protected void renderBlurredBackground(float delta) {
     }
     *///?}
+
+    @Override
+    public int guiHeight() {
+        return H + 12;
+    }
 }

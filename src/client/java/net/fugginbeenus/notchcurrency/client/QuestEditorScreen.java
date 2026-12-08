@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
-public class QuestEditorScreen extends Screen {
+public class QuestEditorScreen extends Screen implements net.fugginbeenus.notchcurrency.compat.GuiScale.Tall {
 
     private static final int W = 300, H = 316;
     private static final int LX = 12, FX = 96, FW = 150;
@@ -492,4 +492,9 @@ public class QuestEditorScreen extends Screen {
     public void renderBackground(net.minecraft.client.gui.GuiGraphics ctx, int mouseX, int mouseY, float delta) {
     }
     *///?}
+
+    @Override
+    public int guiHeight() {
+        return H + 12;
+    }
 }

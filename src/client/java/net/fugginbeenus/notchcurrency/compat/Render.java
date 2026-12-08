@@ -72,6 +72,12 @@ public final class Render {
         //?}
     }
 
+    public static void liftGui(net.minecraft.client.gui.GuiGraphics ctx, float z) {
+        //? if <1.21.11 {
+        ctx.pose().translate(0.0f, 0.0f, z);
+        //?}
+    }
+
     public static void rotateGui(net.minecraft.client.gui.GuiGraphics ctx, float degrees) {
         //? if >=1.21.11 {
         /*ctx.pose().rotate((float) Math.toRadians(degrees));

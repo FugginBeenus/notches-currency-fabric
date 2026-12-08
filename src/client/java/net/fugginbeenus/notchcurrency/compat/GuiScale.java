@@ -10,6 +10,10 @@ public final class GuiScale {
     private static final int DESIGN_HEIGHT = 290;
     private static double borrowedFrom = 0;
 
+    public interface Tall {
+        int guiHeight();
+    }
+
     public static boolean isOurs(Screen screen) {
         return screen != null && screen.getClass().getName().startsWith("net.fugginbeenus.notchcurrency.");
     }
@@ -18,13 +22,13 @@ public final class GuiScale {
         if (client == null) return;
         var window = client.getWindow();
         double current = window.getGuiScale();
-        if (current <= 1 || fits(client)) return;
+        if (current <= 1 || fits(client, screen)) return;
 
         double original = borrowedFrom == 0 ? current : borrowedFrom;
         int chosen = 1;
         for (int scale = (int) current - 1; scale >= 1; scale--) {
             applyScale(window, scale);
-            if (fits(client)) {
+            if (fits(client, screen)) {
                 chosen = scale;
                 break;
             }
@@ -50,9 +54,10 @@ public final class GuiScale {
         //?}
     }
 
-    private static boolean fits(Minecraft client) {
+    private static boolean fits(Minecraft client, Screen screen) {
         var window = client.getWindow();
-        return window.getGuiScaledWidth() >= DESIGN_WIDTH && window.getGuiScaledHeight() >= DESIGN_HEIGHT;
+        int height = screen instanceof Tall tall ? Math.max(DESIGN_HEIGHT, tall.guiHeight()) : DESIGN_HEIGHT;
+        return window.getGuiScaledWidth() >= DESIGN_WIDTH && window.getGuiScaledHeight() >= height;
     }
 
     private static void relayout(Minecraft client, Screen screen) {

@@ -108,10 +108,12 @@ public class NpcDialogueScreen extends Screen {
             int cy = choiceY(i);
             boolean hover = enabled[i] && over(mouseX, mouseY, px + TEXT_X, cy, TEXT_W, CHOICE_H);
             if (enabled[i]) {
-                NotchWidgets.primaryButton(ctx, this.font, px + TEXT_X, cy, TEXT_W, CHOICE_H, net.fugginbeenus.notchcurrency.text.TextTags.parse(labels[i]), hover);
+                NotchWidgets.primaryButton(ctx, this.font, px + TEXT_X, cy, TEXT_W, CHOICE_H,
+                        NotchWidgets.fit(this.font, net.fugginbeenus.notchcurrency.text.TextTags.parse(labels[i]), TEXT_W - 8), hover);
             } else {
                 NotchWidgets.button(ctx, px + TEXT_X, cy, TEXT_W, CHOICE_H, false, false);
-                NotchWidgets.centerText(ctx, this.font, net.fugginbeenus.notchcurrency.text.TextTags.plain(labels[i]) + " (locked)",
+                NotchWidgets.centerText(ctx, this.font, NotchWidgets.fit(this.font,
+                                net.fugginbeenus.notchcurrency.text.TextTags.plain(labels[i]) + " (locked)", TEXT_W - 8),
                         px + TEXT_X + TEXT_W / 2, cy + (CHOICE_H - 8) / 2, NotchTheme.TEXT_MUTED, false);
             }
         }

@@ -170,7 +170,7 @@ public class NpcModelCreateScreen extends Screen {
                 break; // one line, the rest is in the log
             }
         }
-        ctx.drawString(this.font, "Put Blockbench exports in the import folder, then Refresh.",
+        ctx.drawString(this.font, "Put Blockbench files in _import, then Refresh.",
                 px + LABEL_X, py + 194, NotchTheme.TEXT_MUTED, false);
 
         int by = py + H - 26;

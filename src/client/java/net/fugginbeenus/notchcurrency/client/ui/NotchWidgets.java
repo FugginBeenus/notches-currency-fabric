@@ -93,6 +93,16 @@ public final class NotchWidgets {
         return tr.plainSubstrByWidth(s, Math.max(0, maxW - tr.width("..."))) + "...";
     }
 
+    public static Component fit(Font tr, Component c, int maxW) {
+        if (tr.width(c) <= maxW) return c;
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        tr.substrByWidth(c, Math.max(0, maxW - tr.width("..."))).visit((style, text) -> {
+            out.append(Component.literal(text).withStyle(style));
+            return java.util.Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return out.append("...");
+    }
+
     public static void dangerButton(GuiGraphics ctx, Font tr, int x, int y, int w, int h, String label, boolean hovered) {
         colorButton(ctx, x, y, w, h, NotchTheme.ACCENT_RED, NotchTheme.RED_HI, NotchTheme.RED_LO, hovered);
         ctx.drawCenteredString(tr, Component.literal(label), x + w / 2, y + (h - 8) / 2, NotchTheme.TEXT_LIGHT);
@@ -140,7 +150,7 @@ public final class NotchWidgets {
     public static void listTooltip(GuiGraphics ctx, Font font, int screenW, int screenH, int mouseX, int mouseY,
                                    Component title, String[] options, String activeLabel) {
         net.fugginbeenus.notchcurrency.compat.Render.pushGui(ctx);
-        net.fugginbeenus.notchcurrency.compat.Render.translateGui(ctx, 0.0F, 0.0F);
+        net.fugginbeenus.notchcurrency.compat.Render.liftGui(ctx, 400.0F);
         int maxWidth = font.width(title);
         for (String opt : options) maxWidth = Math.max(maxWidth, font.width("• " + opt));
         int lineHeight = font.lineHeight + 2;

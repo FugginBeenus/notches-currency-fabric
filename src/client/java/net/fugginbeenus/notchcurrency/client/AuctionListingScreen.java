@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 public class AuctionListingScreen extends AbstractContainerScreen<AuctionListingScreenHandler> {
 
-    private static final int W = 176, H = 224;
+    private static final int W = 176, H = 236;
 
     private static final int PRICE_X = 8, PRICE_Y = 54, PRICE_W = 160;
     private static final int SEG_Y = 86, SEG_H = 15;
@@ -25,7 +25,7 @@ public class AuctionListingScreen extends AbstractContainerScreen<AuctionListing
     private static final int[] SEG_X = {8, 72, 104, 136};
     private static final int[] SEG_W = {60, 28, 28, 28};
 
-    private static final int LIST_X = 8, LIST_Y = 116, LIST_W = 160, LIST_H = 18;
+    private static final int LIST_X = 8, LIST_Y = 128, LIST_W = 160, LIST_H = 18;
 
     private int durationIndex = 0;
     private EditBox priceField;
@@ -83,7 +83,7 @@ public class AuctionListingScreen extends AbstractContainerScreen<AuctionListing
         }
         String hint = currentDays() == 0 ? "Instant sale at your price."
                 : "Highest bid after " + currentDays() + " day" + (currentDays() == 1 ? "" : "s") + " wins.";
-        ctx.drawString(this.font, hint, x + 8, y + 104, NotchTheme.TEXT_MUTED, false);
+        ctx.drawString(this.font, NotchWidgets.fit(this.font, hint, W - 16), x + 8, y + 104, NotchTheme.TEXT_MUTED, false);
         long typedPrice = 0;
         try {
             String pt = priceField.getValue();
@@ -94,12 +94,12 @@ public class AuctionListingScreen extends AbstractContainerScreen<AuctionListing
         if (fee > 0 || menu.feePercent() > 0 || menu.feeFlat() > 0) {
             String note = "Fee: " + fee + " " + NotchWidgets.coinName()
                     + (menu.feePercent() > 0 ? " (" + menu.feePercent() + "% + " + menu.feeFlat() + ")" : "");
-            ctx.drawString(this.font, note, x + LIST_X + 4, y + LIST_Y - 10, NotchTheme.TEXT_MUTED, false);
+            ctx.drawString(this.font, NotchWidgets.fit(this.font, note, W - 16), x + 8, y + 116, NotchTheme.TEXT_MUTED, false);
         }
         NotchWidgets.primaryButton(ctx, this.font, x + LIST_X, y + LIST_Y, LIST_W, LIST_H, "List It!",
                 over(mouseX, mouseY, x + LIST_X, y + LIST_Y, LIST_W, LIST_H));
 
-        NotchWidgets.divider(ctx, x + 8, y + 136, W - 16);
+        NotchWidgets.divider(ctx, x + 8, y + 148, W - 16);
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {

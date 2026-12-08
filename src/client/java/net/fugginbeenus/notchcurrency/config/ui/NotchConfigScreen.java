@@ -278,7 +278,7 @@ public final class NotchConfigScreen extends Screen {
                 ctx.renderTooltip(this.font, Component.literal("Reset to default"), mouseX, mouseY);
             } else if (hoveredEntry.tooltip.length > 0 || hoveredEntry instanceof NumberEntry) {
                 List<Component> lines = new ArrayList<>();
-                for (String s : hoveredEntry.tooltip) lines.add(Component.literal(s));
+                for (String s : hoveredEntry.tooltip) addWrapped(lines, s, Math.max(100, this.width - 16));
                 if (hoveredEntry instanceof NumberEntry n) {
                     lines.add(Component.literal("Range: " + n.min + " – " + n.max)
                             .withStyle(st -> st.withColor(0xFF808080)));
@@ -286,6 +286,19 @@ public final class NotchConfigScreen extends Screen {
                 ctx.renderComponentTooltip(this.font, lines, mouseX, mouseY);
             }
         }
+    }
+
+    private void addWrapped(List<Component> out, String text, int maxW) {
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (line.length() > 0 && this.font.width(line + " " + word) > maxW) {
+                out.add(Component.literal(line.toString()));
+                line.setLength(0);
+            }
+            if (line.length() > 0) line.append(' ');
+            line.append(word);
+        }
+        out.add(Component.literal(line.toString()));
     }
 
     private void drawControl(GuiGraphics ctx, ConfigEntry e, int ry, int mouseX, int mouseY, boolean rowHover) {

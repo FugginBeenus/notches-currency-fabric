@@ -146,7 +146,10 @@ public class MailInboxScreen extends AbstractContainerScreen<MailInboxMenu> {
 
         int waiting = this.menu.waiting();
         if (waiting > 0) flag(ctx, x + 8, y + 127);
-        ctx.drawString(this.font, summary(waiting), x + (waiting > 0 ? 24 : 8), y + 130,
+        int sx = x + (waiting > 0 ? 24 : 8);
+        String line = summary(waiting);
+        if (waiting > 0 && this.font.width(line) > takeX() - 4 - sx) line = shortSummary(waiting);
+        ctx.drawString(this.font, line, sx, y + 130,
                 waiting == 0 ? NotchTheme.TEXT_MUTED : NotchTheme.TEXT_DARK, false);
         if (waiting > 0) {
             NotchWidgets.primaryButton(ctx, this.font, takeX(), takeY(), TAKE_W, TAKE_H, "Take all",
@@ -158,6 +161,11 @@ public class MailInboxScreen extends AbstractContainerScreen<MailInboxMenu> {
         //? if >=26.1 {
         /*super.extractContents(ctx, mouseX, mouseY, delta);
         *///?}
+    }
+
+    private String shortSummary(int waiting) {
+        if (waiting > MailInboxMenu.INBOX_SLOTS) return MailInboxMenu.INBOX_SLOTS + " of " + waiting;
+        return waiting + " waiting";
     }
 
     private String summary(int waiting) {

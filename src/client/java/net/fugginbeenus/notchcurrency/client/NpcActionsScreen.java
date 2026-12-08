@@ -18,12 +18,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class NpcActionsScreen extends Screen {
+public class NpcActionsScreen extends Screen implements net.fugginbeenus.notchcurrency.compat.GuiScale.Tall {
 
     private static final int W = 340, H = 292;
     private static final int TRIG_X = 10, TRIG_Y = 42, TRIG_W = 116, TRIG_H = 18;
     private static final int ED_X = 134, ED_W = W - ED_X - 10;
-    private static final int ROW_H = 16;
+    private static final int ROW_H = 14;
 
     private final UUID npcId;
     private final Map<NpcTrigger, List<DialogueAction>> working = new EnumMap<>(NpcTrigger.class);
@@ -347,7 +347,7 @@ public class NpcActionsScreen extends Screen {
         npcFilter = NpcNames.next(npcFilter, true);
         filterField.setValue(npcFilter);
     }
-    private int rowY(int i) { return py + 70 + i * (ROW_H + 2); }
+    private int rowY(int i) { return py + 64 + i * (ROW_H + 2); }
 
     //? if >=26.1 {
     /*@Override
@@ -397,9 +397,6 @@ public class NpcActionsScreen extends Screen {
             }
             NotchWidgets.dangerButton(ctx, this.font, px + ED_X + ED_W - 17, ry, 17, ROW_H, "x",
                     over(mouseX, mouseY, px + ED_X + ED_W - 17, ry, 17, ROW_H));
-        }
-        if (list.isEmpty()) {
-            ctx.drawString(this.font, "Nothing yet.", px + ED_X, py + 74, NotchTheme.TEXT_MUTED, false);
         }
         if (list.size() < NpcActions.MAX_PER_TRIGGER) {
             int ay = rowY(list.size());
@@ -846,4 +843,9 @@ public class NpcActionsScreen extends Screen {
     public void renderBackground(net.minecraft.client.gui.GuiGraphics ctx, int mouseX, int mouseY, float delta) {
     }
     *///?}
+
+    @Override
+    public int guiHeight() {
+        return H + 12;
+    }
 }
