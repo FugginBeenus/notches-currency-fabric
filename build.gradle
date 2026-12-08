@@ -386,14 +386,12 @@ tasks.processResources {
     filesMatching("fabric.mod.json") {
         expand("version": project.version, "minecraft_dep": minecraftDep)
     }
-    if (atLeast([1, 21, 11])) {
-        filesMatching("notchcurrency.mixins.json") {
-            filter { line ->
-                line.contains('"mixins": [')
-                        ? '  "client": [\n    "EntityRenderStateMixin",\n    "EntityRenderDispatcherMixin"\n  ],\n' + line
-                        : line
-            }
-        }
+    def clientMixins = atLeast([1, 21, 11])
+            ? '  "client": [\n    "EntityRenderStateMixin",\n    "EntityRenderDispatcherMixin"\n  ],\n'
+            : '  "client": [\n    "GuiCoinMixin"\n  ],\n'
+    inputs.property "client_mixins", clientMixins
+    filesMatching("notchcurrency.mixins.json") {
+        filter { line -> line.contains('"mixins": [') ? clientMixins + line : line }
     }
 
     if (atLeast([1, 21, 2])) {

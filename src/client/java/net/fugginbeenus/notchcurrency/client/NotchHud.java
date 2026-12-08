@@ -2,9 +2,7 @@ package net.fugginbeenus.notchcurrency.client;
 
 //? if >=1.21.11 {
 /*import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-*///?} else {
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-//?}
+*///?}
 import net.fugginbeenus.notchcurrency.config.NotchConfig;
 import net.fugginbeenus.notchcurrency.config.NotchConfigIO;
 import net.minecraft.client.Minecraft;
@@ -18,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.11 {
 /*public final class NotchHud implements HudElement {
 *///?} else {
-public final class NotchHud implements HudRenderCallback {
+public final class NotchHud {
 //?}
 
     public static final ResourceLocation ID = net.fugginbeenus.notchcurrency.core.NotchCurrency.id("balance");
@@ -124,15 +122,14 @@ public final class NotchHud implements HudRenderCallback {
         return y < nameY + TEXT_H && y + TEXT_H > nameY;
     }
 
-    @Override
     //? if >=26.1 {
-    /*public void extractRenderState(GuiGraphics ctx, net.minecraft.client.DeltaTracker tickCounter) {
+    /*@Override
+    public void extractRenderState(GuiGraphics ctx, net.minecraft.client.DeltaTracker tickCounter) {
     *///?} elif >=1.21.11 {
-    /*public void render(GuiGraphics ctx, net.minecraft.client.DeltaTracker tickCounter) {
-    *///?} elif >=1.21 {
-    /*public void onHudRender(GuiGraphics ctx, net.minecraft.client.DeltaTracker tickCounter) {
+    /*@Override
+    public void render(GuiGraphics ctx, net.minecraft.client.DeltaTracker tickCounter) {
     *///?} else {
-    public void onHudRender(GuiGraphics ctx, float tickDelta) {
+    public static void renderUnderChat(GuiGraphics ctx) {
     //?}
         final Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.player == null) return;

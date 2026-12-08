@@ -123,8 +123,8 @@ public final class ClientInit implements ClientModInitializer {
         MenuScreens.register(ModScreenHandlers.MAIL_INBOX, MailInboxScreen::new);
 
         //? if >=1.21.11 {
-        /*net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementAfter(
-                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.AIR_BAR,
+        /*net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
                 NotchHud.ID, new NotchHud());
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry.addRight(
                 NotchHud.ID, player -> NotchHud.inAutoRow() ? NotchHud.ROW_H : 0);
@@ -135,7 +135,6 @@ public final class ClientInit implements ClientModInitializer {
                 net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
                 net.fugginbeenus.notchcurrency.core.NotchCurrency.id("bounty_tracker"), new BountyTrackerHud());
         *///?} else {
-        HudRenderCallback.EVENT.register(new NotchHud());
         HudRenderCallback.EVENT.register(new RouteHud());
         HudRenderCallback.EVENT.register(new BountyTrackerHud());
         //?}
