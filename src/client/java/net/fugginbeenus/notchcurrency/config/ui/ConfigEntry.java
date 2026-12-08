@@ -123,6 +123,7 @@ public abstract class ConfigEntry {
         }
 
         public void cycle(int dir) { index = Math.floorMod(index + dir, options.length); }
+        public void select(String v) { index = Math.max(0, indexOf(options, v)); }
         public String value() { return options[index]; }
         @Override public void commit() { setter.accept(options[index]); }
         @Override public boolean isDefault() { return index == defIndex; }
@@ -147,5 +148,20 @@ public abstract class ConfigEntry {
         @Override public void commit() { setter.accept(value); }
         @Override public boolean isDefault() { return value.equals(def); }
         @Override public void reset() { value = def; }
+    }
+
+    public static final class ActionEntry extends ConfigEntry {
+        public final String button;
+        public final Runnable action;
+
+        public ActionEntry(String category, String label, String button, Runnable action, String... tooltip) {
+            super(category, label, tooltip);
+            this.button = button;
+            this.action = action;
+        }
+
+        @Override public void commit() {}
+        @Override public boolean isDefault() { return true; }
+        @Override public void reset() {}
     }
 }

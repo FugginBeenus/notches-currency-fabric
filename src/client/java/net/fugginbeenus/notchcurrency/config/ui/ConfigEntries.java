@@ -1,6 +1,10 @@
 package net.fugginbeenus.notchcurrency.config.ui;
 
+import net.fugginbeenus.notchcurrency.client.BalanceHudScreen;
+import net.fugginbeenus.notchcurrency.client.NotchHud;
 import net.fugginbeenus.notchcurrency.config.NotchConfig;
+import net.fugginbeenus.notchcurrency.config.NotchConfigIO;
+import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.ActionEntry;
 import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.BoolEntry;
 import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.NumberEntry;
 import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.SelectEntry;
@@ -79,6 +83,33 @@ final class ConfigEntries {
                 "& color codes work either way. Only admins can save click tags."));
 
         c = "HUD";
+        e.add(new BoolEntry(c, "Show balance", cfg.hud.balanceShow, true,
+                v -> cfg.hud.balanceShow = v,
+                "Shows your coins on the screen.",
+                "Client-side: on a server each player sets their own.",
+                "The Toggle Balance HUD key in Controls does this too."));
+        SelectEntry balanceSpot = new SelectEntry(c, "Balance position", NotchHud.SPOTS, NotchHud.SPOT_NAMES,
+                cfg.hud.balanceAnchor, NotchHud.AUTO,
+                v -> cfg.hud.balanceAnchor = v,
+                "Auto sits above the hunger bar and makes room for other bars.",
+                "Pick a corner or an edge if another mod draws in that spot.");
+        NumberEntry balanceX = new NumberEntry(c, "Balance X offset", cfg.hud.balanceX, 0, -4000, 4000,
+                v -> cfg.hud.balanceX = v.intValue(),
+                "Pixels in from the side it sits on. On Auto, more moves it left.");
+        NumberEntry balanceY = new NumberEntry(c, "Balance Y offset", cfg.hud.balanceY, 0, -4000, 4000,
+                v -> cfg.hud.balanceY = v.intValue(),
+                "Pixels in from the top or the bottom. On Auto, more moves it up.");
+        e.add(balanceSpot);
+        e.add(balanceX);
+        e.add(balanceY);
+        e.add(new ActionEntry(c, "Move the balance", "Drag to move",
+                () -> openBalanceMover(cfg, balanceSpot, balanceX, balanceY),
+                "Opens a screen where you drag the coin to a new spot.",
+                "Click Save there to keep the spot."));
+        e.add(new BoolEntry(c, "Balance HUD on this server", cfg.hud.balanceAllowed, true,
+                v -> cfg.hud.balanceAllowed = v,
+                "OFF hides the balance for every player on this server.",
+                "The server sends this to players when they join. /balance still works."));
         e.add(new SelectEntry(c, "Bounty tracker position",
                 new String[]{"TOP_LEFT", "TOP_CENTER", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"},
                 new String[]{"Top left", "Top center", "Top right", "Bottom left", "Bottom center", "Bottom right"},
@@ -587,5 +618,24 @@ final class ConfigEntries {
                 v -> cfg.cache.currencyPerStackMax = v.intValue()));
 
         return e;
+    }
+
+    private static void openBalanceMover(NotchConfig cfg, SelectEntry spot, NumberEntry x, NumberEntry y) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.setScreen(new BalanceHudScreen(net.fugginbeenus.notchcurrency.compat.Render.currentScreen(),
+                new BalanceHudScreen.Target() {
+                    @Override public String anchor() { return spot.value(); }
+                    @Override public int offsetX() { return (int) x.value; }
+                    @Override public int offsetY() { return (int) y.value; }
+                    @Override public void save(String anchor, int offsetX, int offsetY) {
+                        spot.select(anchor);
+                        x.set(offsetX);
+                        y.set(offsetY);
+                        spot.commit();
+                        x.commit();
+                        y.commit();
+                        NotchConfigIO.save(cfg);
+                    }
+                }));
     }
 }

@@ -123,9 +123,11 @@ public final class ClientInit implements ClientModInitializer {
         MenuScreens.register(ModScreenHandlers.MAIL_INBOX, MailInboxScreen::new);
 
         //? if >=1.21.11 {
-        /*net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
-                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
-                net.fugginbeenus.notchcurrency.core.NotchCurrency.id("balance"), new NotchHud());
+        /*net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementAfter(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.AIR_BAR,
+                NotchHud.ID, new NotchHud());
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry.addRight(
+                NotchHud.ID, player -> NotchHud.inAutoRow() ? NotchHud.ROW_H : 0);
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
                 net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
                 net.fugginbeenus.notchcurrency.core.NotchCurrency.id("route"), new RouteHud());
@@ -156,10 +158,30 @@ public final class ClientInit implements ClientModInitializer {
                 //?}
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
                 net.fugginbeenus.notchcurrency.client.particle.NpcFxRenderer::tick);
+        var balanceKey = //? if >=26.1 {
+                /*net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
+                *///?} else {
+                net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                //?}
+                //? if >=1.21.11 {
+                /*new net.minecraft.client.KeyMapping("key.notchcurrency.balance_hud",
+                        com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+                        com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),
+                        net.minecraft.client.KeyMapping.Category.MISC));
+                *///?} else {
+                new net.minecraft.client.KeyMapping("key.notchcurrency.balance_hud",
+                        com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+                        com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),
+                        "key.categories.notchcurrency"));
+                //?}
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (trackerKey.consumeClick()) {
                 BountyTrackerHud.toggle();
             }
+            while (balanceKey.consumeClick()) {
+                NotchHud.toggle(client);
+            }
+            NotchHud.tick(client);
         });
 
         NotchPacketsClient.registerBalanceReceiver(NotchHud::setBalance);
@@ -210,6 +232,7 @@ public final class ClientInit implements ClientModInitializer {
                     net.fugginbeenus.notchcurrency.client.npcmodel.NpcModelDownloads.reset();
                     net.fugginbeenus.notchcurrency.client.npcmodel.NpcModelHint.reset();
                     net.fugginbeenus.notchcurrency.text.TextTags.setSynced(null);
+                    NotchHud.setServerAllows(null);
                 });
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

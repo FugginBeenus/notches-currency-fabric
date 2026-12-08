@@ -14,8 +14,16 @@ public final class GuiScale {
         int guiHeight();
     }
 
+    public interface Wide {
+        int guiWidth();
+    }
+
+    public interface Native {
+    }
+
     public static boolean isOurs(Screen screen) {
-        return screen != null && screen.getClass().getName().startsWith("net.fugginbeenus.notchcurrency.");
+        return screen != null && !(screen instanceof Native)
+                && screen.getClass().getName().startsWith("net.fugginbeenus.notchcurrency.");
     }
 
     public static void fit(Minecraft client, Screen screen) {
@@ -56,8 +64,9 @@ public final class GuiScale {
 
     private static boolean fits(Minecraft client, Screen screen) {
         var window = client.getWindow();
+        int width = screen instanceof Wide wide ? Math.max(DESIGN_WIDTH, wide.guiWidth()) : DESIGN_WIDTH;
         int height = screen instanceof Tall tall ? Math.max(DESIGN_HEIGHT, tall.guiHeight()) : DESIGN_HEIGHT;
-        return window.getGuiScaledWidth() >= DESIGN_WIDTH && window.getGuiScaledHeight() >= height;
+        return window.getGuiScaledWidth() >= width && window.getGuiScaledHeight() >= height;
     }
 
     private static void relayout(Minecraft client, Screen screen) {

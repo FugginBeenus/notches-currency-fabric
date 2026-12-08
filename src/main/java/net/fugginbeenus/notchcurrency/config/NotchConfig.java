@@ -74,6 +74,11 @@ public final class NotchConfig {
     }
 
     public static final class Hud {
+        public boolean balanceShow = true;
+        public String balanceAnchor = "AUTO";
+        public int balanceX = 0;
+        public int balanceY = 0;
+        public boolean balanceAllowed = true;
         public String bountyTrackerCorner = "TOP_RIGHT";
         public int bountyTrackerX = 6;
         public int bountyTrackerY = 40;

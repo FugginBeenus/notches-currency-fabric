@@ -5,6 +5,7 @@ import net.fugginbeenus.notchcurrency.client.ui.NotchTheme;
 import net.fugginbeenus.notchcurrency.client.ui.NotchWidgets;
 import net.fugginbeenus.notchcurrency.config.NotchConfig;
 import net.fugginbeenus.notchcurrency.config.NotchConfigIO;
+import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.ActionEntry;
 import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.BoolEntry;
 import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.NumberEntry;
 import net.fugginbeenus.notchcurrency.config.ui.ConfigEntry.SelectEntry;
@@ -19,11 +20,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public final class NotchConfigScreen extends Screen {
+public final class NotchConfigScreen extends Screen implements net.fugginbeenus.notchcurrency.compat.GuiScale.Wide {
 
     private static final int ROW_H = 17, HEADER_H = 18, TOGGLE_W = 34;
     private static final Set<String> COLLAPSED = new HashSet<>();
-    private static final int RAIL_W = 122, RAIL_ROW = 17;
+    private static final int RAIL_W = 122, RAIL_ROW = 17, RAIL_MIN = 500;
     private record Group(String name, List<String> sections) {}
     private static final List<Group> GROUPS = List.of(
             new Group("Money", List.of("Economy", "Currency", "Treasury", "Loans", "Savings Interest",
@@ -69,9 +70,14 @@ public final class NotchConfigScreen extends Screen {
     }
 
     @Override
+    public int guiWidth() {
+        return RAIL_MIN + 8;
+    }
+
+    @Override
     protected void init() {
         pw = Math.min(530, this.width - 8);
-        rail = pw >= 500;
+        rail = pw >= RAIL_MIN;
         if (!rail) pw = Math.min(400, this.width - 8);
         ph = this.height - 16;
         px = (this.width - pw) / 2;
@@ -327,6 +333,9 @@ public final class NotchConfigScreen extends Screen {
                     rowHover && mouseX >= bx);
             leftTriangle(ctx, bx + 7, ry + 8, NotchTheme.TEXT_MUTED);
             rightTriangle(ctx, bx + 103, ry + 8, NotchTheme.TEXT_MUTED);
+        } else if (e instanceof ActionEntry a) {
+            int bx = right - 110;
+            NotchWidgets.neutralButton(ctx, this.font, bx, ry + 2, 110, 13, a.button, rowHover && mouseX >= bx);
         } else {
             String val = e instanceof NumberEntry n ? Long.toString(n.value)
                     : ((StringEntry) e).value.isEmpty() ? "(blank)" : ((StringEntry) e).value;
@@ -448,6 +457,11 @@ public final class NotchConfigScreen extends Screen {
         if (e instanceof SliderEntry s && mouseX >= sliderX() - 2 && mouseX < sliderX() + sliderW() + 2) {
             draggingSlider = s;
             s.setFromFraction((mouseX - sliderX()) / (double) (sliderW() - 6));
+            return true;
+        }
+        if (e instanceof ActionEntry a && mouseX >= right - 110 && mouseX < right) {
+            NotchWidgets.click();
+            a.action.run();
             return true;
         }
         if (e instanceof SelectEntry sel && mouseX >= right - 110 && mouseX < right) {

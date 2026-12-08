@@ -37,5 +37,6 @@ public final class NotchConfigApply {
         WaystoneFeeHandler.applyConfig(cfg);
         VillagerCoinTrades.applyConfig(cfg);
         net.fugginbeenus.notchcurrency.text.TextTags.applyConfig(cfg);
+        net.fugginbeenus.notchcurrency.core.BalanceHudRule.applyConfig(cfg);
     }
 }

@@ -340,6 +340,14 @@ a non-admin loads is cleaned the same way.
 The tag reader is the official MiniMessage library. It sits inside the mod under its own package
 name, so it cannot clash with other mods that carry Adventure or MiniMessage.
 
+### Balance HUD
+
+Players move or hide their own balance HUD (see
+[Currency System](02.-Currency-System#the-balance-hud)). To turn it off for every player, set
+`"hud": { "balanceAllowed": false }` in the server's `config/notchcurrency.json` and restart. In the
+GUI it is **World and HUD → HUD → Balance HUD on this server**. The server sends its setting to
+players when they join. `/balance` still works.
+
 ### Configuration
 
 Config file: `config/notchcurrency.json`. With **ModMenu** installed, use the in-game GUI
