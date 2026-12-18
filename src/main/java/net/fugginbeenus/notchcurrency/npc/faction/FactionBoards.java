@@ -7,6 +7,7 @@ import net.fugginbeenus.notchcurrency.compat.Colors;
 import net.fugginbeenus.notchcurrency.compat.Msg;
 import net.fugginbeenus.notchcurrency.compat.Net;
 import net.fugginbeenus.notchcurrency.compat.Perms;
+import net.fugginbeenus.notchcurrency.compat.Screens;
 import net.fugginbeenus.notchcurrency.economy.FactionBank;
 import net.fugginbeenus.notchcurrency.economy.bounty.Bounty;
 import net.fugginbeenus.notchcurrency.economy.bounty.BountyManager;
@@ -104,6 +105,7 @@ public final class FactionBoards {
         boolean admin = Perms.isAdmin(sp, Perms.FACTION);
         Faction faction = factionOf(server, be);
         if (faction != null) {
+            Screens.closeQuietly(sp);
             sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new FactionBoardScreenHandler(id, inv, lower),
                     Component.literal("Faction Board")));
             return;
@@ -164,6 +166,7 @@ public final class FactionBoards {
         Faction faction = factionAt(sp.level(), lower);
         if (faction == null || !FactionBank.isMember(sp, faction) || !BountyManager.canPost(sp)) return;
         boolean bank = FactionBank.enabled() && FactionBank.canWithdraw(sp, faction);
+        Screens.closeQuietly(sp);
         sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new net.fugginbeenus.notchcurrency.economy.bounty.BountyPostScreenHandler(
                 id, inv, lower, faction.id(), bank), Component.literal("Post a Request")));
     }
@@ -172,6 +175,7 @@ public final class FactionBoards {
         FactionBoardBlockEntity be = board(sp.level(), lower);
         if (be == null || !Perms.isAdmin(sp, Perms.FACTION)) return;
         FactionState state = FactionState.get(sp.level().getServer());
+        Screens.closeQuietly(sp);
         sendPicker(sp, lower, be.factionId(), pickerList(state, state.all()), true);
     }
 

@@ -207,18 +207,20 @@ public final class ClientInit implements ClientModInitializer {
         NetClient.registerClientReceiver(NotchPackets.TRADE_CANCEL, (client, buf) -> {
             String reason = buf.readUtf(64);
             client.execute(() -> {
-                if (client.player != null) {
-                    net.fugginbeenus.notchcurrency.compat.Msg.chat(client.player, Component.literal("Trade cancelled: " + reason).withStyle(ChatFormatting.RED));
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player != null) {
+                    net.fugginbeenus.notchcurrency.compat.Msg.chat(mc.player, Component.literal("Trade cancelled: " + reason).withStyle(ChatFormatting.RED));
                 }
-                if (net.fugginbeenus.notchcurrency.compat.Render.currentScreen() instanceof TradeScreen) client.setScreen(null);
+                if (net.fugginbeenus.notchcurrency.compat.Render.currentScreen() instanceof TradeScreen) mc.setScreen(null);
             });
         });
         NetClient.registerClientReceiver(NotchPackets.TRADE_COMPLETE, (client, buf) -> {
             client.execute(() -> {
-                if (client.player != null) {
-                    net.fugginbeenus.notchcurrency.compat.Msg.chat(client.player, Component.literal("Trade complete!").withStyle(ChatFormatting.GREEN));
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player != null) {
+                    net.fugginbeenus.notchcurrency.compat.Msg.chat(mc.player, Component.literal("Trade complete!").withStyle(ChatFormatting.GREEN));
                 }
-                if (net.fugginbeenus.notchcurrency.compat.Render.currentScreen() instanceof TradeScreen) client.setScreen(null);
+                if (net.fugginbeenus.notchcurrency.compat.Render.currentScreen() instanceof TradeScreen) mc.setScreen(null);
             });
         });
 

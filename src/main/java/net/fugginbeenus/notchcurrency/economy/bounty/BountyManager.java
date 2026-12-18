@@ -316,6 +316,7 @@ public final class BountyManager {
 
     public static void openScreen(ServerPlayer sp) {
         if (sp.level().getServer() != null) ensurePopulated(sp.level().getServer());
+        net.fugginbeenus.notchcurrency.compat.Screens.closeQuietly(sp);
         sp.openMenu(new SimpleMenuProvider(
                 (containerId, inv, p) -> new BountyBoardScreenHandler(containerId, inv),
                 Component.literal("Bounty Board")));
@@ -371,6 +372,7 @@ public final class BountyManager {
 
     public static void openPost(ServerPlayer sp) {
         if (!canPost(sp)) return;
+        net.fugginbeenus.notchcurrency.compat.Screens.closeQuietly(sp);
         sp.openMenu(new SimpleMenuProvider(
                 (containerId, inv, p) -> new BountyPostScreenHandler(containerId, inv),
                 Component.literal("Post a Bounty")));

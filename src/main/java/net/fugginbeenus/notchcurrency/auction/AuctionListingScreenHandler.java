@@ -47,6 +47,7 @@ public class AuctionListingScreenHandler extends AbstractContainerMenu {
     }
 
     public static void open(ServerPlayer sp) {
+        net.fugginbeenus.notchcurrency.compat.Screens.closeQuietly(sp);
         sp.openMenu(new SimpleMenuProvider(
                 (containerId, inv, p) -> new AuctionListingScreenHandler(containerId, inv),
                 Component.literal("List an Item")));

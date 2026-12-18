@@ -177,9 +177,11 @@ public class LoanScreen extends AbstractContainerScreen<LoanScreenHandler> {
         int term = menu.prop(LoanScreenHandler.P_TERM), interest = menu.prop(LoanScreenHandler.P_INTEREST);
         String lender = lender();
         boolean fromBanker = tabs != null;
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null) mc.player.closeContainer();
-        mc.setScreen(new LoanApplyScreen(max, term, interest, lender, fromBanker));
+        net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player != null) player.connection.send(
+                new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(menu.containerId));
+        net.fugginbeenus.notchcurrency.net.NotchPacketsClient.openPlain(
+                new LoanApplyScreen(max, term, interest, lender, fromBanker));
     }
 
     private boolean canBorrow() {

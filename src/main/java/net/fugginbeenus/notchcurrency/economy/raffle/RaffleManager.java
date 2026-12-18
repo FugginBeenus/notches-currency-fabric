@@ -293,6 +293,7 @@ public final class RaffleManager {
 
     public static void openScreen(ServerPlayer sp) {
         refreshTickets(sp);
+        net.fugginbeenus.notchcurrency.compat.Screens.closeQuietly(sp);
         sp.openMenu(new SimpleMenuProvider(
                 (containerId, inv, p) -> new net.fugginbeenus.notchcurrency.economy.raffle.RaffleScreenHandler(containerId, inv),
                 Component.literal("Raffle")));

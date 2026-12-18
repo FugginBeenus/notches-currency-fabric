@@ -18,7 +18,12 @@ public final class Screens {
         AbstractContainerMenu create(int containerId, Inventory inv, Player player);
     }
 
+    public static void closeQuietly(ServerPlayer sp) {
+        if (sp.containerMenu != sp.inventoryMenu) sp.doCloseContainer();
+    }
+
     public static void openExtended(ServerPlayer sp, Component title, MenuFactory menu, Consumer<FriendlyByteBuf> data) {
+        closeQuietly(sp);
         //? if >=1.21 {
         /*sp.openMenu(new ExtendedScreenHandlerFactory<FriendlyByteBuf>() {
             @Override

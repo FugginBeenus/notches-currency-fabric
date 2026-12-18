@@ -20,6 +20,12 @@ public final class NotchPacketsClient {
 
     private NotchPacketsClient() {}
 
+    public static void openPlain(net.minecraft.client.gui.screens.Screen screen) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) mc.player.containerMenu = mc.player.inventoryMenu;
+        mc.setScreen(screen);
+    }
+
     public static void requestBalance() {
         NetClient.sendToServer(BALANCE_REQUEST, net.fugginbeenus.notchcurrency.compat.Net.emptyBuf());
     }
@@ -657,7 +663,7 @@ public final class NotchPacketsClient {
             boolean canDeposit = buf.readBoolean();
             boolean canWithdraw = buf.readBoolean();
             int waiting = buf.readVarInt();
-            client.execute(() -> Minecraft.getInstance().setScreen(new net.fugginbeenus.notchcurrency.client.FactionBankScreen(
+            client.execute(() -> openPlain(new net.fugginbeenus.notchcurrency.client.FactionBankScreen(
                     name, color, balance, canDeposit, canWithdraw, waiting)));
         });
 
@@ -701,7 +707,7 @@ public final class NotchPacketsClient {
             byte[] coin = buf.readBoolean() ? buf.readByteArray() : null;
             byte[] tails = buf.readBoolean() ? buf.readByteArray() : null;
             client.execute(() -> net.fugginbeenus.notchcurrency.client.CurrencyPackGenerator
-                    .applyServerData(client, itemName, coin, tails));
+                    .applyServerData(Minecraft.getInstance(), itemName, coin, tails));
         });
     }
 
@@ -1090,7 +1096,7 @@ public final class NotchPacketsClient {
                 entries.add(new net.fugginbeenus.notchcurrency.client.NpcFactionPickerScreen.Entry(
                         id, name, color == null ? net.minecraft.ChatFormatting.WHITE : color, members));
             }
-            client.execute(() -> Minecraft.getInstance().setScreen(
+            client.execute(() -> openPlain(
                     new net.fugginbeenus.notchcurrency.client.NpcFactionPickerScreen(
                             "Who this board belongs to.", "Close", currentId, entries,
                             id -> {

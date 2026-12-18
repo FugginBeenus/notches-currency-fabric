@@ -3,6 +3,7 @@ package net.fugginbeenus.notchcurrency.economy.npc;
 import net.fugginbeenus.notchcurrency.compat.Colors;
 import net.fugginbeenus.notchcurrency.compat.Msg;
 import net.fugginbeenus.notchcurrency.compat.Net;
+import net.fugginbeenus.notchcurrency.compat.Screens;
 import net.fugginbeenus.notchcurrency.economy.FactionBank;
 import net.fugginbeenus.notchcurrency.economy.NpcBank;
 import net.fugginbeenus.notchcurrency.economy.loan.LoanManager;
@@ -93,7 +94,7 @@ public final class BankerTabs {
         int mask = tabs(sp);
         if ((mask & (1 << tab)) == 0) tab = ACCOUNT;
         Faction lender = NpcBank.of(banker);
-        if (sp.containerMenu != sp.inventoryMenu) sp.closeContainer();
+        Screens.closeQuietly(sp);
         FriendlyByteBuf buf = Net.buf();
         buf.writeVarInt(mask);
         buf.writeVarInt(tab);
