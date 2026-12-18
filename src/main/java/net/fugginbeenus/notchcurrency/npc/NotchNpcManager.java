@@ -944,6 +944,7 @@ public final class NotchNpcManager {
                 ? "This NPC now pays and takes coins through " + net.fugginbeenus.notchcurrency.economy.NpcBank.name(group) + "."
                 : "This NPC no longer uses " + net.fugginbeenus.notchcurrency.economy.NpcBank.name(group) + ".")
                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+        if (on) net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.followBanker(sp.level().getServer(), npc);
     }
 
     static boolean guard(ServerPlayer sp, NotchNpcEntity npc) {

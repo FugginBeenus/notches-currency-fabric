@@ -16,12 +16,15 @@ import net.fugginbeenus.notchcurrency.economy.TransactionReason;
 import net.fugginbeenus.notchcurrency.economy.Treasury;
 import net.fugginbeenus.notchcurrency.economy.loan.LoanState.Application;
 import net.fugginbeenus.notchcurrency.economy.npc.BankerTabs;
+import net.fugginbeenus.notchcurrency.economy.npc.NpcRole;
 import net.fugginbeenus.notchcurrency.entity.NotchNpcEntity;
 import net.fugginbeenus.notchcurrency.item.LoanLetterItem;
 import net.fugginbeenus.notchcurrency.mail.MailItem;
 import net.fugginbeenus.notchcurrency.mail.MailManager;
+import net.fugginbeenus.notchcurrency.mail.MailState;
 import net.fugginbeenus.notchcurrency.net.NotchPackets;
 import net.fugginbeenus.notchcurrency.npc.faction.Faction;
+import net.fugginbeenus.notchcurrency.npc.faction.FactionState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -113,20 +116,43 @@ public final class LoanApplications {
         Application app = new Application(UUID.randomUUID(), sp.getUUID(), sp.getName().getString(),
                 lender == null ? "" : lender.id(), amount, days, terms.interest(), clean(note, 64),
                 LoanManager.worldTime(server), PENDING);
+        if (banker != null) app.banker = banker.getUUID();
         state.addApp(app);
+        askLender(server, app, lender);
+        tell(sp, "Your application went to " + LoanManager.lenderName(server, app.lender)
+                + ". The answer comes by letter.", ChatFormatting.GREEN);
+        return true;
+    }
+
+    private static void askLender(MinecraftServer server, Application app, @Nullable Faction lender) {
         UUID founder = lender == null ? null : lender.founder();
         if (founder != null) {
             send(server, app, LoanLetterItem.APPLICATION, founder);
             ServerPlayer f = server.getPlayerList().getPlayer(founder);
             if (f != null) alert(f, app);
-        } else {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                if (Perms.isAdmin(p, Perms.ECO)) alert(p, app);
-            }
+            return;
         }
-        tell(sp, "Your application went to " + LoanManager.lenderName(server, app.lender)
-                + ". The answer comes by letter.", ChatFormatting.GREEN);
-        return true;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (Perms.isAdmin(p, Perms.ECO)) alert(p, app);
+        }
+    }
+
+    public static void followBanker(MinecraftServer server, NotchNpcEntity banker) {
+        Faction lender = banker.getRole() == NpcRole.BANKER ? NpcBank.of(banker) : null;
+        if (lender == null) return;
+        LoanState state = LoanState.get(server);
+        for (Application a : new ArrayList<>(state.apps())) {
+            if (!PENDING.equals(a.status) || !banker.getUUID().equals(a.banker) || lender.id().equals(a.lender)
+                    || !FactionState.get(server).isIn(a.applicant, lender.id())) continue;
+            a.lender = lender.id();
+            state.markDirtyPublic();
+            ServerPlayer applicant = server.getPlayerList().getPlayer(a.applicant);
+            if (applicant != null) {
+                tell(applicant, "Your Banker works for " + NpcBank.name(lender)
+                        + " now. Your loan application moved there too.", ChatFormatting.YELLOW);
+            }
+            askLender(server, a, lender);
+        }
     }
 
     public static long waitLeft(UUID player) {
@@ -244,6 +270,7 @@ public final class LoanApplications {
             ServerPlayer applicant = server.getPlayerList().getPlayer(app.applicant);
             if (applicant != null) tell(applicant, "Your loan application was declined. The letter says why.", ChatFormatting.YELLOW);
         }
+        removeLetters(sp, LoanLetterItem.APPLICATION, app.id);
         state.markDirtyPublic();
     }
 
@@ -255,25 +282,24 @@ public final class LoanApplications {
         Application app = id == null ? null : state.app(id);
         String kind = LoanLetterItem.kind(letter);
         if (LoanLetterItem.APPLICATION.equals(kind)) {
-            if (app == null) {
-                tell(sp, "This application is gone.", ChatFormatting.GRAY);
-                return;
-            }
-            sendView(sp, app);
+            if (app == null) tell(sp, "This application is gone.", ChatFormatting.GRAY);
+            else sendView(sp, app);
+            if (app == null || !PENDING.equals(app.status)) removeLetters(sp, kind, id);
             return;
         }
         if (LoanLetterItem.APPROVED.equals(kind)) {
-            collect(sp, letter, state, app);
+            if (collect(sp, state, app)) removeLetters(sp, kind, id);
             return;
         }
         if (LoanLetterItem.OFFER.equals(kind)) {
             if (app == null || (!OFFERED.equals(app.status) && !COLLECTED.equals(app.status) && !REFUSED.equals(app.status))) {
                 tell(sp, "This loan offer has ended.", ChatFormatting.GRAY);
+                removeLetters(sp, kind, id);
             } else if (!app.applicant.equals(sp.getUUID())) {
                 tell(sp, "This letter is for " + app.applicantName + ".", ChatFormatting.RED);
             } else if (!OFFERED.equals(app.status)) {
                 tell(sp, "You already answered this offer.", ChatFormatting.GRAY);
-                letter.shrink(1);
+                removeLetters(sp, kind, id);
             } else {
                 sendView(sp, app);
             }
@@ -282,31 +308,29 @@ public final class LoanApplications {
         for (String line : LoanLetterItem.lines(letter)) Msg.chat(sp, Component.literal(line).withStyle(ChatFormatting.GRAY));
     }
 
-    private static void collect(ServerPlayer sp, ItemStack letter, LoanState state, @Nullable Application app) {
-        MinecraftServer server = sp.level().getServer();
+    private static boolean collect(ServerPlayer sp, LoanState state, @Nullable Application app) {
         if (app == null) {
             tell(sp, "This loan offer has ended.", ChatFormatting.GRAY);
-            return;
+            return true;
         }
         if (!app.applicant.equals(sp.getUUID())) {
             tell(sp, "This letter is for " + app.applicantName + ".", ChatFormatting.RED);
-            return;
+            return false;
         }
         if (COLLECTED.equals(app.status)) {
             tell(sp, "You already collected this loan.", ChatFormatting.GRAY);
-            letter.shrink(1);
-            return;
+            return true;
         }
         if (!APPROVED.equals(app.status)) {
             tell(sp, "This loan offer has ended.", ChatFormatting.GRAY);
-            return;
+            return true;
         }
         if (state.getDebt(sp.getUUID()) > 0) {
             tell(sp, "Pay off your other loan first, then open this letter again.", ChatFormatting.RED);
-            return;
+            return false;
         }
         payOut(sp, state, app);
-        letter.shrink(1);
+        return true;
     }
 
     public static void answerOffer(ServerPlayer sp, UUID id, boolean accept) {
@@ -359,15 +383,22 @@ public final class LoanApplications {
                 .append(Component.literal(". Your loan is due in " + days + " days.").withStyle(ChatFormatting.GREEN)));
     }
 
-    private static void removeLetters(ServerPlayer sp, String kind, UUID id) {
+    private static void removeLetters(ServerPlayer sp, String kind, @Nullable UUID id) {
         var inv = sp.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack st = inv.getItem(i);
-            if (st.getItem() instanceof LoanLetterItem && kind.equals(LoanLetterItem.kind(st))
-                    && id.equals(LoanLetterItem.app(st))) {
-                inv.setItem(i, ItemStack.EMPTY);
+            if (isLetter(inv.getItem(i), kind, id)) inv.setItem(i, ItemStack.EMPTY);
+        }
+        MailState mail = MailState.get(sp.level().getServer());
+        for (MailItem item : mail.inbox(sp.getUUID())) {
+            if (item.contents().size() == 1 && isLetter(item.contents().get(0), kind, id)) {
+                mail.take(sp.getUUID(), item.id());
             }
         }
+    }
+
+    private static boolean isLetter(ItemStack stack, String kind, @Nullable UUID id) {
+        return stack.getItem() instanceof LoanLetterItem && kind.equals(LoanLetterItem.kind(stack))
+                && java.util.Objects.equals(id, LoanLetterItem.app(stack));
     }
 
     private static void tellLenders(MinecraftServer server, Application app, String text, ChatFormatting color) {

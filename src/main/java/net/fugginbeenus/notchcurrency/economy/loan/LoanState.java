@@ -37,7 +37,7 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
         public final UUID id;
         public final UUID applicant;
         public final String applicantName;
-        public final String lender;
+        public String lender;
         public final long amount;
         public final int days;
         public final int interest;
@@ -50,6 +50,7 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
         public boolean held;
         public String outKind = "";
         @Nullable public UUID outTo;
+        @Nullable public UUID banker;
         public long offerAmount;
         public int offerDays;
         public int offerInterest;
@@ -223,6 +224,7 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
             o.putBoolean("Held", a.held);
             o.putString("OutKind", a.outKind);
             if (a.outTo != null) net.fugginbeenus.notchcurrency.compat.Nbt.putUuid(o, "OutTo", a.outTo);
+            if (a.banker != null) net.fugginbeenus.notchcurrency.compat.Nbt.putUuid(o, "Banker", a.banker);
             if (a.offered()) {
                 o.putLong("OfferAmount", a.offerAmount);
                 o.putInt("OfferDays", a.offerDays);
@@ -264,6 +266,7 @@ public class LoanState extends SavedData implements net.fugginbeenus.notchcurren
                 a.held = o.getBoolean("Held");
                 a.outKind = o.getString("OutKind");
                 if (o.contains("OutTo")) a.outTo = net.fugginbeenus.notchcurrency.compat.Nbt.getUuid(o, "OutTo");
+                if (o.contains("Banker")) a.banker = net.fugginbeenus.notchcurrency.compat.Nbt.getUuid(o, "Banker");
                 if (o.contains("OfferAmount")) {
                     a.offerAmount = o.getLong("OfferAmount");
                     a.offerDays = o.getInt("OfferDays");

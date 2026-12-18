@@ -152,7 +152,7 @@ public class ParcelItem extends Item {
             return;
         }
 
-        parcel.shrink(1);
+        net.fugginbeenus.notchcurrency.compat.Give.useUp(player, parcel);
         player.playSound(SoundEvents.ITEM_PICKUP, 0.8F, 1.0F);
         player.inventoryMenu.broadcastChanges();
     }

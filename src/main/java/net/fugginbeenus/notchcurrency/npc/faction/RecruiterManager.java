@@ -5,6 +5,7 @@ import net.fugginbeenus.notchcurrency.compat.Profiles;
 import net.fugginbeenus.notchcurrency.economy.FactionBank;
 import net.fugginbeenus.notchcurrency.entity.NotchNpcEntity;
 import net.fugginbeenus.notchcurrency.net.NotchPackets;
+import net.fugginbeenus.notchcurrency.npc.NotchNpcManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -154,12 +155,16 @@ public final class RecruiterManager {
                 net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("That isn't your faction.").withStyle(ChatFormatting.RED));
                 return;
             }
+            boolean bank = npc.usesFactionBank() && FactionBank.enabled();
             npc.setFactionId(faction.id());
             net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("")
                     .append(FactionText.name(sp.level().getServer(), faction))
                     .append(Component.literal(" now flies here.").withStyle(ChatFormatting.GREEN)));
+            if (bank && !npc.usesFactionBank()) NotchNpcManager.setFactionBank(sp, npc, true);
         } else if (action == PICK_CLEAR) {
+            boolean bank = npc.usesFactionBank();
             npc.setFactionId("");
+            npc.setUsesFactionBank(bank);
             net.fugginbeenus.notchcurrency.compat.Msg.chat(sp, Component.literal("Faction cleared.").withStyle(ChatFormatting.YELLOW));
         }
         sendList(sp, npc);

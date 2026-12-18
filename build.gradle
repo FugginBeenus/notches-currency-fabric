@@ -154,6 +154,7 @@ loom {
         client {
             client()
             name "Minecraft Client"
+            programArgs "--username", "Player900"
             runDir "run"
         }
         clientA {

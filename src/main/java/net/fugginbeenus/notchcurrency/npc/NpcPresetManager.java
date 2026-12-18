@@ -124,6 +124,7 @@ public final class NpcPresetManager {
         if (role == NpcRole.SHOP) {
             NotchNpcManager.ensureShopForNpc(actor.serverLevel(), npc, actor);
         }
+        net.fugginbeenus.notchcurrency.economy.loan.LoanApplications.followBanker(npc.level().getServer(), npc);
     }
 
     private static void msg(@Nullable ServerPlayer actor, String text, ChatFormatting color) {

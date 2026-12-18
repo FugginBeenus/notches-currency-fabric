@@ -22,4 +22,12 @@ public final class Give {
         player.getInventory().placeItemBackInInventory(stack);
         //?}
     }
+
+    public static void useUp(Player player, ItemStack stack) {
+        stack.shrink(1);
+        var inv = player.getInventory();
+        for (int i = 0; stack.isEmpty() && i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i) == stack) inv.setItem(i, ItemStack.EMPTY);
+        }
+    }
 }

@@ -208,8 +208,10 @@ set to a House, it uses the House bank.
   another. The founder sets the Banker's [loan terms](10.-Money-Sinks-and-Faucets#loans-detail) and
   answers its [loan requests](10.-Money-Sinks-and-Faucets#loan-requests).
 - When the bank is too low, the NPC says so and nothing is paid.
-- The switch turns off when the NPC gets a new faction, or goes to a new owner who could not turn it
-  on (a placed pack, a Transfer, or a loaded preset).
+- When you give the NPC a new faction, the switch stays on and the NPC uses the new faction's bank.
+  A Banker's waiting loan applications move with it. Turning the switch on moves them to the bank too.
+- The switch turns off when the faction or the House ends, or when the NPC goes to a new owner who
+  could not turn it on (a placed pack, a Transfer, or a loaded preset).
 
 **Faction Board.** A notice board for one faction's jobs. Craft one by putting any banner on top of a
 Bounty Board. Its cloth takes the faction's color.
