@@ -48,6 +48,37 @@ wood types, and the red flag goes up when mail is waiting.
 Or trade face to face: both players put in items and coins, and nothing changes hands until both
 confirm.
 
+
+## Factions with their own bank
+
+Players found and join factions at a Recruiter NPC. Turn on **faction banks** and every faction
+gets a bank of its own: join fees go in, members chip in, and the founder decides what comes out.
+
+- **Houses** are smaller groups inside a faction, like the Miners of the Red Kingdom. Each one has
+  its own bank, its own join fee, and a leader if you want one.
+- A **Faction Board** is a Bounty Board with a banner on top. It takes the faction's colour, only
+  members can take its jobs, and members can post requests of their own. The bank can pay the
+  rewards.
+- Flip an NPC's **Faction bank** switch, and its server shop, its dialogue payments and its loans
+  all run through that bank.
+
+A **Banker** NPC puts it all in one place, with tabs for your own account, your loan, and your
+faction's bank.
+
+
+## Loans, by letter
+
+Borrow with `/loan` or at a Banker. Interest builds every cycle, and a debt ceiling stops a
+forgotten loan from growing forever.
+
+Need more coins, or more time, than the bank gives at once? Turn on **loan requests**, and players
+can **Ask for more**. For a faction bank, the application lands in the founder's mailbox as a
+letter. For a server loan, the admins see it in chat. The lender approves, declines, or changes
+the numbers and sends an offer back, with a message if they like.
+
+The answer comes by mail too. An approved letter holds the coins, and the loan clock starts only
+when the player collects them. Every letter tidies itself away once its job is done.
+
 ---
 ## NPCs
 ---
@@ -71,6 +102,9 @@ One item spawns a blank NPC. Everything after that is a screen.
 Choose how they look, from a vanilla skin to **your own Blockbench model**, or disguise them as any
 mob in the game. Tint them, fade them to a ghost, resize them. Give them a name in colour and a
 floating sign above their head.
+
+Names, signs, dialogue and shop titles read **MiniMessage** tags, so gradients, rainbows, hex
+colours and bold text are one tag away. Old `&` colour codes still work.
 
 ![Customizable](https://cdn.modrinth.com/data/cached_images/d079df0a529ee1abc53c7f46f67a9c1292e6c3e9_0.webp)
 
