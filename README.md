@@ -32,11 +32,16 @@ Requires Fabric API, and GeckoLib for the animated NPC model.
 ### Currency & Banking
 - Secure, server-side validated virtual balance with persistent storage and an audit log
 - ATM / Bank blocks for depositing physical coins and withdrawing your balance
-- Always-visible balance HUD with a smooth animated counter and a custom coin glyph (chat, HUD, item)
+- Balance HUD with a smooth animated counter and a custom coin glyph (chat, HUD, item). Drag it to
+  any spot, hide it with a key, or turn it off for the whole server
 - Transaction receipts (`/receipts`): your recent history of what moved, what for, and when
+- Banker NPCs open the bank with tabs: your account, your loan, and your faction's bank
+- Loans with a debt ceiling and terms per Banker. With loan requests on, players ask for more by
+  letter, and the lender approves, declines or sends an offer back
 
 ### Player Shops
 - Code-drawn browse, manage, and listing-editor screens, fully paginated (up to 27 listings)
+- Sort a shop by its own order, low price or high price
 - Flexible pricing: sell for coins, for a bartered item, or both at once
 - Live earnings collection, name/greeting/open controls, and optional shop rent as a sink
 - Style the shop title with MiniMessage tags or `&` codes (`<gradient:gold:yellow>Golden Goods</gradient>`
@@ -68,6 +73,9 @@ chest, handed to somebody, or opened whenever you like.
 - **Inbox**: a grid of parcels. Drag one out, or Take all to unwrap the lot
 - **Outbox**: pick a recipient from everyone with a mailbox, fill the slots, add coins and a note
 - Auction winnings arrive as a parcel from the Auction House, so there's one place to look
+- Loan applications, approved loans and loan offers arrive as letters, and each letter goes away
+  when its job is done
+- An NPC with the Mailbox role opens the same Inbox and Outbox
 - If the person you picked is online and within 10 blocks, a **Trade** button opens a live trade
   with them instead. `/trade` works from anywhere
 
@@ -89,7 +97,8 @@ A single blank-slate Notch NPC item spawns a fully customizable NPC (built on Ge
   an ambient sound on a timer, and your own .ogg files shared server-wide
 - Particles: a designer with six shapes, spin and rise, four layers, tame versions of vanilla's awkward particles, and eight slots for your own pictures
 - Factions: found one at a Recruiter NPC; guards tell friend from foe, dialogue gates on allegiance.
-  Optional faction banks, Houses inside a faction, and a Faction Board for faction jobs
+  Optional faction banks, Houses inside a faction, and a Faction Board for faction jobs. An NPC can
+  pay and take coins through its faction's bank
 - Floating signs: up to four lines hovering above an NPC, for shop boards and titles
 - Text styles: MiniMessage tags like `<bold>`, `<#ff8800>` and `<gradient:red:blue>` in names,
   signs, talk lines and dialogue, with the old `&` codes still working
@@ -122,7 +131,8 @@ Two ways to give an NPC a voice (editor → Talk tab):
   Perfect for greeters and flavor shopkeepers.
 - **Dialogue Studio**: full branching conversations. Pages, choice buttons, per-choice actions
   (open its shop/screen, pay/charge coins, give items, run commands) and requirements (has coins,
-  has item, is owner, is op; locked choices grey out or hide). Preview plays the conversation
+  has item or the exact item in hand, is owner, is op; locked choices grey out or hide). Preview
+  plays the conversation
   client-side without saving; nothing runs for real until you talk to the NPC.
 
 **Text placeholders** (work in dialogue pages, choice labels, and quick lines):
@@ -182,7 +192,10 @@ On-screen, taken bounties show in a positional **Bounty Tracker HUD** (toggle wi
 placeable via ModMenu so it dodges other mods' overlays.
 
 ### Admin & Config
-- `/eco give|take|set|stats`, a `/baltop` leaderboard, and a physical Ledger Board block
+- `/eco give|take|set|reset|stats` (set works on offline players too), a `/baltop` leaderboard,
+  and a physical Ledger Board block
+- A coin drops file (`config/notchcurrency/coin_drops.json`) that picks which mobs drop coins, the
+  chance and how many, modded mobs included
 - Optional Discord webhook for admin-relevant transactions
 - A full in-game settings screen (ModMenu) with live search; nearly everything is configurable
 - LuckPerms support: one permission per admin area and one per player command. Without a
@@ -205,6 +218,7 @@ placeable via ModMenu so it dodges other mods' overlays.
   shop and everything in it was never deleted, it just had nobody standing behind it
 - `/faction`: list, join, leave; found, rename or disband your own; `bank` and `house` when those
   are on
+- `/loan requests`: the loan applications waiting for you, when you lend
 - `/bal` / `/balance`: your balance in chat
 - `/hearts`: your extra hearts, and whether this server takes one when you die
 - `/quests`: your quest log, with a hand-in button for anything ready
